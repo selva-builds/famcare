@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FamCare style options</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&family=Instrument+Sans:wght@400..700&family=Literata:opsz,wght@7..72,400..700&display=swap">
+<style>
+*,*::before{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#e4e4e2;color:#222;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3,p,dl,dd,ol,figure{margin:0;padding:0}
+ol{list-style:none}
+button{font:inherit;cursor:pointer}
+svg{display:block}
+:focus-visible{outline:3px solid #1c62c4;outline-offset:3px}
+.ic{width:1.15em;height:1.15em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- comparison shell (not part of any style) ---------- */
+.bar{position:sticky;top:0;z-index:5;background:#222;color:#fff;display:flex;justify-content:center}
+.bar [role=tab]{flex:1;max-width:260px;min-height:56px;border:0;border-bottom:4px solid transparent;background:none;color:#d6d6d6;padding:6px 4px;line-height:1.25}
+.bar [aria-selected=true]{color:#fff;font-weight:700;border-color:#fff}
+.bar :focus-visible{outline-color:#fff;outline-offset:-5px}
+.note{padding:14px 16px;max-width:1280px;margin:auto}
+.cap{font-size:16px;font-weight:600;padding:26px 16px 10px;color:#444}
+.stage{display:grid;grid-template-columns:minmax(0,1fr);max-width:1280px;margin:auto;padding-bottom:60px}
+.phone{width:100%;max-width:390px;margin:0 auto;overflow:hidden}
+.landing{container-type:inline-size}
+@media(min-width:960px){
+ .stage{grid-template-columns:390px minmax(0,1fr);column-gap:56px;padding:0 32px 80px;grid-template-areas:"phone parts" "land land"}
+ .s-phone{grid-area:phone}.s-parts{grid-area:parts}.s-land{grid-area:land}
+ .cap,.note{padding-left:0;padding-right:0}.note{padding:18px 32px 0}
+}
+
+.about{padding-top:26px}
+.about dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 18px}
+.about dt{font-weight:600}
+.sw{display:flex;flex-wrap:wrap;gap:8px 16px}
+.sw span{display:inline-flex;align-items:center;gap:6px}
+.sw i{width:26px;height:26px;border:1px solid #777}
+@media(max-width:959px){.about{padding:26px 16px 0}}
+
+/* ---------- shared bits with no look of their own ---------- */
+.st{display:inline-flex;align-items:center;gap:.45em;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.55em;min-height:52px}
+.slip h2{text-wrap:balance}.key{text-wrap:pretty}
+.chart svg{width:100%;touch-action:pan-y}
+.trend .read{min-height:1.5em;font-weight:600;color:var(--ink);margin-bottom:2px}
+details summary{cursor:pointer;min-height:48px;display:flex;align-items:center}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 0;font-weight:400}
+.labels{display:flex;flex-wrap:wrap}
+.btns{display:flex;flex-wrap:wrap;align-items:center}
+svg text{font-size:14px}
+
+/* ================= A. INLAND LETTER ================= */
+.A{--grid:#c3d2e0;--lab:#465878;--bg:#dfeaf3;--ink:#1a2c52;--soft:#465878;--line:#9fb5cb;--ok:#1d5a3a;--att:#714800;--doc:#943009;--act:#a3161c;
+ font-family:Literata,Charter,"Iowan Old Style",Georgia,serif;color:var(--ink);line-height:1.55;font-size:17px}
+.A.phone,.A.landing,.A.parts{background:var(--bg)}
+.A.phone{padding:20px 22px 26px}
+.A .top{display:flex;justify-content:space-between;gap:10px;color:var(--soft);font-size:16px}
+.A .brand{font-weight:700;color:var(--ink)}
+.A h1{font-size:34px;line-height:1.16;font-weight:500;letter-spacing:-.015em;margin:30px 0 16px;text-wrap:balance}
+.A .st{border:1.5px solid currentColor;border-radius:2px;padding:3px 10px 3px 8px;font-size:16px;font-weight:600;background:#f2f7fb}
+.A .st.ok{color:var(--ok)}.A .st.att{color:var(--att)}.A .st.doc{color:var(--doc)}.A .st.act{background:var(--act);color:#fff;border-color:var(--act)}
+.A .why{margin:16px 0 0}
+.A .do{margin:22px 0 0;padding:18px 0 0;border-top:1px dashed var(--soft)}
+.A .do h2{font-size:21px;line-height:1.3;font-weight:600}
+.A .do p{margin:4px 0 16px}
+.A .btn{border-radius:3px;padding:0 24px;font-weight:600;border:1.5px solid var(--ink);background:none;color:var(--ink)}
+.A .btn.pri{background:var(--ink);color:#fff}
+.A .btn.txt{border-color:transparent;padding:0 4px;text-decoration:underline;text-underline-offset:4px}
+.A .do .btn{width:100%}
+.A .fold{border:0;border-top:1px dashed var(--soft);margin:28px -22px 0}
+.A .row{display:grid;grid-template-columns:1fr auto;gap:0 14px;padding:18px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.A .row h3{font-size:17px;font-weight:600}
+.A .row .n{font-size:34px;line-height:1.1;font-weight:500;text-align:right;letter-spacing:-.01em}
+.A .row .n small{font-size:16px;letter-spacing:0;color:var(--soft);font-weight:400}
+.A .row .d{color:var(--soft);font-size:16px}
+.A .row .r{text-align:right;font-size:16px}
+.A .mini{font-weight:600;display:inline-flex;gap:.35em;align-items:center}
+.A .mini.ok{color:var(--ok)}.A .mini.doc{color:var(--doc)}
+.A .trend{padding:20px 0 6px;border-bottom:1px solid var(--line)}
+.A .trend h3{font-size:17px;font-weight:600}
+.A .trend p{font-size:16px;color:var(--soft)}
+.A summary{font-size:16px;text-decoration:underline;text-underline-offset:4px}
+.A td,.A th{font-size:16px;border-top:1px solid var(--line)}
+.A .visit{display:grid;grid-template-columns:1fr 118px;gap:14px;align-items:center;padding:22px 0}
+.A .visit h3{font-size:17px;font-weight:600}
+.A .pm{width:118px;height:118px;color:var(--ink);transform:rotate(-7deg)}
+.A .pm text{font-size:15px;font-weight:600;fill:currentColor;text-anchor:middle}
+.A .pm .big{font-size:33px;font-weight:600}
+.A .em{border-top:1px dashed var(--soft);margin:0 -22px;padding:18px 22px 0;font-size:16px}
+.A.landing{padding:20px 22px 40px}
+.A.landing h1{margin-top:38px;font-size:38px;font-weight:500}
+.A .lead{font-size:19px;max-width:34em;margin-bottom:24px}
+.A .slip{background:#f2f7fb;border:1px solid var(--line);padding:18px 20px 4px;margin-top:36px}
+.A .slip .row:last-child{border:0}
+.A .slip .top{margin-bottom:14px}
+.A .slip h2{font-size:23px;line-height:1.25;font-weight:500;margin-bottom:10px}
+@container(min-width:760px){
+ .A .lgrid{display:grid;grid-template-columns:1.25fr 400px;gap:72px;align-items:start;padding:30px 42px 40px}
+ .A.landing h1{font-size:60px;line-height:1.06;margin:20px 0 22px}
+ .A .landtop,.A.landing>.top{padding:8px 42px 0}
+ .A .slip{margin-top:12px}
+}
+.A.parts{padding:26px 24px 30px}
+.A .btns{gap:12px}.A .labels{gap:12px;margin-top:22px}
+
+/* ================= B. PAINTED WALL ================= */
+.B{--grid:#eadac3;--lab:#4a5f58;--ink:#15332d;--wall:#fbf1e3;--deep:#17453c;--ok:#c5dfa6;--att:#f7cb5c;--doc:#f3a678;--act:#a81e2b;--sand:#f1dcc0;
+ font-family:"Anek Latin","Avenir Next","Segoe UI",Roboto,sans-serif;color:var(--ink);font-size:18px;line-height:1.4}
+.B.phone,.B.landing,.B.parts{background:var(--wall)}
+.B .top{display:flex;justify-content:space-between;gap:10px;font-size:17px}
+.B .brand{font-weight:800}
+.B .band{padding:18px 20px 24px;background:var(--doc)}
+.B h1{font-size:49px;line-height:.98;font-weight:750;font-stretch:88%;letter-spacing:-.02em;margin:18px 0 14px;text-wrap:balance}
+.B .st{border-radius:8px;padding:7px 13px 6px 11px;font-size:18px;font-weight:700;line-height:1.2}
+.B .st.ok{background:var(--ok)}.B .st.att{background:var(--att)}.B .st.doc{background:var(--doc)}.B .st.act{background:var(--act);color:#fff}
+.B .band .st{background:var(--ink);color:#fff;margin-top:30px}
+.B .do{padding:22px 20px 24px;background:var(--sand)}
+.B .do h2{text-wrap:balance;font-size:25px;line-height:1.15;font-weight:700}
+.B .do p{margin:6px 0 16px}
+.B .btn{border:0;border-radius:14px;padding:2px 26px 0;font-size:20px;font-weight:700;background:var(--wall);color:var(--ink);min-height:58px;box-shadow:inset 0 0 0 2px var(--ink)}
+.B .btn.pri{background:var(--deep);color:#fff;box-shadow:none}
+.B .btn.txt{background:none;box-shadow:none;padding:2px 6px 0;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
+.B .do .btn{width:100%}
+.B .two{display:grid;grid-template-columns:1fr 1fr}
+.B .blk{padding:18px 10px 20px 20px;min-width:0;display:flex;flex-direction:column}
+.B .blk h3{font-size:18px;font-weight:600;line-height:1.2}
+.B .blk .n{font-size:44px;line-height:1;font-weight:750;font-stretch:80%;letter-spacing:-.015em;margin:12px 0 2px}
+.B .blk .n small{font-size:17px;font-weight:500;letter-spacing:0;font-stretch:100%;display:block;line-height:1.3}
+.B .blk p{font-size:17px;line-height:1.35}
+.B .mini{font-weight:750;display:flex;gap:.35em;align-items:center;margin:8px 0 2px}
+.B .leaf{background:var(--ok)}.B .sand{background:var(--sand)}.B .peach{background:var(--doc)}
+.B .trend{padding:24px 20px 8px}
+.B .trend h3{font-size:25px;font-weight:700;line-height:1.15}
+.B .trend p{font-size:17px}
+.B summary{font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
+.B td,.B th{font-size:17px;border-top:2px solid var(--sand)}
+.B .em{background:var(--deep);color:#fff;padding:18px 20px 22px;font-size:17px}
+.B.landing{background:var(--deep);color:#fff}
+.B.landing .copy{padding:18px 20px 34px}
+.B.landing h1{font-size:52px;margin:34px 0 16px}
+.B .lead{font-size:20px;margin-bottom:24px;max-width:30em}
+.B.landing .copy .btn.pri{background:var(--att);color:var(--ink)}
+.B .slip{color:var(--ink)}
+.B .slip h2{font-size:32px;line-height:1;font-weight:750;font-stretch:88%;margin-top:14px}
+.B .slip .band .st{margin-top:18px}
+.B .slip .two{border-top:5px solid var(--wall)}
+@container(min-width:760px){
+ .B .lgrid{display:grid;grid-template-columns:1.35fr 1fr;min-height:600px}
+ .B.landing .copy{padding:34px 56px 48px 48px;display:flex;flex-direction:column}
+ .B.landing h1{font-size:88px;line-height:.92;margin:auto 0 20px}
+ .B .lead{margin-bottom:30px}
+ .B.landing .copy .btn{align-self:flex-start}
+ .B .slip{display:flex;flex-direction:column}
+ .B .slip .band{flex:1;padding:34px 30px;display:flex;flex-direction:column;align-items:flex-start}
+ .B .slip .band .top{width:100%}.B .slip .band .st{margin-top:auto}
+ .B .slip h2{font-size:46px}.B .slip .blk{padding:24px 16px 28px 30px}
+}
+.B.parts{padding:26px 22px 30px}
+.B .btns{gap:12px}.B .labels{gap:10px;margin-top:22px}
+
+.B h1,.B .slip h2,.B .blk .n{font-family:"Anek Latin","Avenir Next Condensed","Roboto Condensed","Arial Narrow","Segoe UI",sans-serif}
+/* ================= C. DAY LINE ================= */
+.C{--lab:#565d61;--ink:#191c1e;--soft:#565d61;--line:#d3d8d9;--ac:#00606b;--ok:#116343;--att:#805200;--doc:#a53c08;--act:#b0142a;
+ font-family:"Instrument Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);font-size:16px;line-height:1.5}
+.C.phone,.C.landing,.C.parts{background:#fff}
+.C.phone{padding:18px 20px 24px 0}
+.C .top{display:flex;justify-content:space-between;gap:10px;color:var(--soft)}
+.C.phone>.top{padding-left:20px}
+.C .brand{font-weight:700;color:var(--ac)}
+.C .line{margin:22px 0 0 27px;border-left:2px solid var(--line)}
+.C .ev{position:relative;padding:0 0 30px 25px}
+.C .ev::before{content:"";position:absolute;left:-8px;top:5px;width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid var(--soft)}
+.C .ev.now::before{background:var(--ac);border-color:var(--ac);width:18px;height:18px;left:-10px;top:3px}
+.C .ev.next::before{border-color:var(--ac);border-radius:2px;background:#fff}
+.C .when{color:var(--soft);font-weight:500}
+.C .now .when{color:var(--ac);font-weight:700}
+.C h1{font-size:27px;line-height:1.22;font-weight:650;letter-spacing:-.02em;margin:6px 0 10px;text-wrap:balance}
+.C .st{font-size:16px;font-weight:650;gap:.5em}
+.C .st.ok{color:var(--ok)}.C .st.att{color:var(--att)}.C .st.doc{color:var(--doc)}
+.C .st.act{color:#fff;background:var(--act);padding:4px 12px 4px 9px;border-radius:99px}
+.C .why{margin-top:8px}
+.C .do{margin-top:18px}
+.C .do h2{font-size:18px;font-weight:650;line-height:1.35}
+.C .do p{margin:2px 0 14px;color:var(--soft)}
+.C .btn{border-radius:99px;padding:0 26px;font-weight:650;background:#fff;color:var(--ac);border:1.5px solid var(--ac)}
+.C .btn.pri{background:var(--ac);color:#fff}
+.C .btn.txt{border-color:transparent;padding:0 4px}
+.C .ev h3{font-size:16px;font-weight:650}
+.C .kv{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.C .n{font-size:25px;font-weight:650;letter-spacing:-.02em;line-height:1.3}
+.C .n small{font-size:16px;font-weight:400;letter-spacing:0;color:var(--soft)}
+.C .tg{color:var(--soft)}
+.C .mini{font-weight:650;display:inline-flex;gap:.35em;align-items:center}
+.C .mini.ok{color:var(--ok)}.C .mini.doc{color:var(--doc)}
+.C .trend{margin-top:16px}
+.C .trend h3{margin-bottom:0}
+.C .trend p{color:var(--soft)}
+.C summary{color:var(--ac);font-weight:650}
+.C td,.C th{border-top:1px solid var(--line)}
+.C .em{border-top:1px solid var(--line);margin-left:20px;padding-top:16px}
+.C .ev:last-child{padding-bottom:22px}
+.C.landing{padding:18px 20px 36px}
+.C.landing h1{font-size:36px;line-height:1.12;margin:38px 0 14px}
+.C .lead{font-size:18px;color:var(--soft);max-width:36em;margin-bottom:22px}
+.C .slip{margin-top:36px;border-top:1px solid var(--line);padding-top:16px}
+.C .slip .line{margin:18px 0 0 8px}
+.C .slip h2{font-size:20px;line-height:1.3;font-weight:650}
+@container(min-width:760px){
+ .C.landing{padding:28px 48px 48px}
+ .C .lhead{text-align:center;padding:44px 0 20px}
+ .C.landing h1{font-size:58px;line-height:1.05;margin:0 auto 18px;max-width:15em;letter-spacing:-.035em}
+ .C .lead{margin:0 auto 26px}
+ .C .slip .line{display:grid;grid-template-columns:1fr 1fr 1.35fr;border-left:0;border-top:2px solid var(--line);margin:28px 0 0}
+ .C .slip .ev{padding:24px 24px 0 0}
+ .C .slip .ev::before{left:0;top:-8px}.C .slip .ev.now::before{left:0;top:-10px}
+ .C .slip .ev.now{order:3}.C .slip .ev.bp{order:2}
+}
+.C.parts{padding:26px 22px 30px}
+.C .btns{gap:12px}.C .labels{gap:14px 28px;margin-top:22px;align-items:center}
+@media(max-width:400px){.parts .btn{flex:1 1 auto}}
+</style>
+</head>
+<body>
+<div class="bar" role="tablist" aria-label="Style options">
+ <button role="tab" id="tA" aria-controls="stage">A<br>Inland letter</button>
+ <button role="tab" id="tB" aria-controls="stage">B<br>Painted wall</button>
+ <button role="tab" id="tC" aria-controls="stage">C<br>Day line</button>
+</div>
+<p class="note">Pick a style above. The words and numbers are the same in all three; only the look changes. All readings are sample data, and the Call and Join buttons do nothing here.</p>
+<main class="stage" id="stage" role="tabpanel"></main>
+
+<script>
+/* One set of words and numbers, used by all three styles. */
+const R=[["Sun 22 Nov",0,132,82],["Tue 24 Nov",2,134,84],["Thu 26 Nov",4,130,80],["Sat 28 Nov",6,136,84],["Mon 30 Nov",8,133,82],["Wed 2 Dec",10,137,85],["Fri 4 Dec",12,135,84],["Sun 6 Dec",14,138,86],["Tue 8 Dec",16,144,88],["Thu 10 Dec",18,137,86],["Sat 12 Dec",20,146,90],["Mon 14 Dec",22,142,88],["Wed 16 Dec",24,138,86],["Thu 17 Dec",25,147,91],["Fri 18 Dec",26,148,90]]
+ .map(([d,x,s,b])=>({d,x,s,b,hi:s>=140||b>=90}));
+const last=R[R.length-1], hi7=R.slice(-7).filter(r=>r.hi).length;
+console.assert(hi7===5&&last.s===148,"sample data no longer matches the words");
+const T={
+ head:"Amma should see her doctor.",
+ why:`BP was above target on ${hi7} of the last 7 days checked. This is not an emergency, but the doctor should see the readings.`,
+ doH:"Call Amma about Tuesday’s visit",
+ doP:"Ask if she needs help getting there.",
+ trendP:"Last 4 weeks. Target: under 140/90.",
+ em:"FamCare is not an emergency service. In an emergency, call 108.",
+ lh:"Know how Amma is doing, even from another city.",
+ lp:"Your parent sends BP and sugar readings on WhatsApp. You get a private page that tells you if you need to step in."
+};
+const I={
+ ok:'<path d="M4 12.5l5 5L20 6.5"/>',
+ att:'<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.800v.1"/>',
+ doc:'<path d="M4 6h16v14H4zM4 10.5h16M8.5 3v5M15.5 3v5"/>',
+ up:'<path d="M12 20V5M6 11l6-6 6 6"/>',
+ tel:'<path d="M5 3.5h4l1.8 5-2.5 1.8a13 13 0 0 0 5.4 5.4l1.8-2.5 5 1.8v4a1.8 1.8 0 0 1-2 1.8A17 17 0 0 1 3.200 5.500a1.8 1.8 0 0 1 1.800-2z"/>'
+};
+I.act=I.tel;
+const ic=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
+const st=k=>`<span class="st ${k}">${ic(k)}${{ok:"On target",att:"Needs attention",doc:"See a doctor",act:"Act now"}[k]}</span>`;
+const above=`<span class="mini doc">${ic("up")}Above target</span>`, on=`<span class="mini ok">${ic("ok")}On target</span>`;
+const call=`<button type="button" class="btn pri">${ic("tel")}Call Amma</button>`;
+const join=`<button type="button" class="btn pri">Join FamCare</button>`;
+const top_=r=>`<div class="top"><span class="brand">FamCare</span><span>${r}</span></div>`;
+const slipTop=`<div class="top"><span>Amma</span><span>Sample data</span></div>`;
+const todo=`<div class="do"><h2>${T.doH}</h2><p>${T.doP}</p>${call}</div>`;
+const trend=k=>`<div class="trend"><h3>BP trend</h3><p>${T.trendP}</p><div class="chart" data-k="${k}"></div><p class="read" aria-live="polite"></p><p class="key"></p>
+ <details><summary>See all readings</summary><table><thead><tr><th scope="col">Date</th><th scope="col">BP</th><th scope="col">Result</th></tr></thead><tbody>${[...R].reverse().map(r=>`<tr><td>${r.d}</td><td>${r.s}/${r.b}</td><td>${r.hi?"Above target":"On target"}</td></tr>`).join("")}</tbody></table></details></div>`;
+
+const V={
+A:{
+ phone(){const row=(h,d,n,t,s)=>`<div class="row"><h3>${h}</h3><p class="n">${n}</p><p class="d">${d}<br>${t}</p><p class="r">${s}</p></div>`;
+  return `${top_("Sample data")}<h1>${T.head}</h1>${st("doc")}<p class="why">${T.why}</p>${todo}<hr class="fold">
+  ${row("Latest BP","Fri 18 Dec","148/90","Target: under 140/90",above)}${trend("A")}
+  ${row("Latest sugar","Thu 17 Dec, before food","118 <small>mg/dL</small>","Target: 80 to 130",on)}
+  ${row("Last HbA1c","Wed 4 Nov","6.9%","Target: 7% or less",on)}
+  <div class="visit"><div><h3>Next doctor visit</h3><p>Tue 22 Dec, 10:30 am</p></div>
+  <svg class="pm" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="60" cy="60" r="50" fill="none" stroke="currentColor"/><path d="M11 43h98M11 79h98" stroke="currentColor"/><text x="60" y="34">TUE</text><text class="big" x="60" y="72.500">22</text><text x="60" y="97">DEC</text></svg></div>
+  <p class="em">${T.em}</p>`},
+ land(){return `${top_("")}<div class="lgrid"><div><h1>${T.lh}</h1><p class="lead">${T.lp}</p>${join}</div>
+  <div class="slip">${slipTop}<h2>${T.head}</h2>${st("doc")}
+  <div class="row"><h3>Latest BP</h3><p class="n">148/90</p><p class="d">Fri 18 Dec<br>Target: under 140/90</p><p class="r">${above}</p></div>
+  <div class="row"><h3>Latest sugar</h3><p class="n">118 <small>mg/dL</small></p><p class="d">Thu 17 Dec, before food<br>Target: 80 to 130</p><p class="r">${on}</p></div></div></div>`}
+},
+B:{
+ blk:(c,h,n,s,d,t)=>`<div class="blk ${c}"><h3>${h}</h3><p class="n">${n}</p>${s}<p>${d}</p><p>${t}</p></div>`,
+ phone(){const b=this.blk;return `<div class="band">${top_("Sample data")}${st("doc")}<h1>${T.head}</h1><p>${T.why}</p></div>${todo}
+  <div class="two">${b("peach","Latest BP","148/90",above,"Fri 18 Dec","Target: under 140/90")}${b("leaf","Latest sugar","118 <small>mg/dL</small>",on,"Thu 17 Dec, before food","Target: 80 to 130")}</div>
+  ${trend("B")}
+  <div class="two">${b("leaf","Last HbA1c","6.9%",on,"Wed 4 Nov","Target: 7% or less")}${b("sand","Next doctor visit","22 Dec","","Tuesday","10:30 am")}</div>
+  <p class="em">${T.em}</p>`},
+ land(){const b=this.blk;return `<div class="lgrid"><div class="copy">${top_("")}<h1>${T.lh}</h1><p class="lead">${T.lp}</p>${join}</div>
+  <div class="slip"><div class="band">${slipTop}${st("doc")}<h2>${T.head}</h2></div><div class="two">${b("peach","Latest BP","148/90",above,"Fri 18 Dec","Target: under 140/90")}${b("leaf","Latest sugar","118 <small>mg/dL</small>",on,"Thu 17 Dec, before food","Target: 80 to 130")}</div></div></div>`}
+},
+C:{
+ ev:(c,w,h,n,s,t,x="")=>`<li class="ev ${c}"><p class="when">${w}</p><h3>${h}</h3><div class="kv"><p class="n">${n}</p>${s}</div><p class="tg">${t}</p>${x}</li>`,
+ phone(){const e=this.ev;return `${top_("Sample data")}<ol class="line">
+  <li class="ev now"><p class="when">Today, Sat 19 Dec</p><h1>${T.head}</h1>${st("doc")}<p class="why">${T.why}</p>${todo}</li>
+  <li class="ev next"><p class="when">Tue 22 Dec</p><h3>Next doctor visit</h3><p>10:30 am</p></li>
+  ${e("","Fri 18 Dec","Latest BP","148/90",above,"Target: under 140/90",trend("C"))}
+  ${e("","Thu 17 Dec","Latest sugar","118 <small>mg/dL, before food</small>",on,"Target: 80 to 130")}
+  ${e("","Wed 4 Nov","Last HbA1c","6.9%",on,"Target: 7% or less")}</ol><p class="em">${T.em}</p>`},
+ land(){const e=this.ev;return `${top_("")}<div class="lhead"><h1>${T.lh}</h1><p class="lead">${T.lp}</p>${join}</div>
+  <div class="slip">${slipTop}<ol class="line"><li class="ev now"><p class="when">Today</p><h2>${T.head}</h2>${st("doc")}</li>
+  ${e("bp","Fri 18 Dec","Latest BP","148/90",above,"Target: under 140/90")}${e("","Thu 17 Dec","Latest sugar","118 <small>mg/dL, before food</small>",on,"Target: 80 to 130")}</ol></div>`}
+}};
+
+const N={
+ A:["Calm and personal, like a short letter from home.","Literata, a book typeface","Quietest of the three, so the status takes a moment longer to spot.",["#dfeaf3","#1a2c52","#465878","#943009"]],
+ B:["Warm and direct. The colour at the top tells you the mood, the words tell you why.","Anek Latin, from an Indian type studio","The boldest option. A high reading fills the screen with colour, which may worry some people.",["#17453c","#fbf1e3","#c5dfa6","#f7cb5c","#f3a678"]],
+ C:["Clear and orderly, like a travel plan: what to do, what is next, what happened.","Instrument Sans, a plain modern typeface","The least warm, and the closest to other apps.",["#ffffff","#191c1e","#00606b","#a53c08"]]};
+const about=k=>{const[f,t,d,c]=N[k];return `<div class="about"><dl><dt>Feeling</dt><dd>${f}</dd><dt>Type</dt><dd>${t}</dd><dt>Drawback</dt><dd>${d}</dd><dt>Colours</dt><dd class="sw">${c.map(x=>`<span><i style="background:${x}"></i>${x}</span>`).join("")}</dd></dl></div>`};
+
+/* ---------- graphs ---------- */
+function draw(el){
+ const k=el.dataset.k,W=Math.floor(el.clientWidth); if(!W)return;
+ const L=k==="C"?4:32,Rt=10,x=d=>L+8+(W-L-Rt-8)*d/26;
+ const txt=(X,Y,s,a="start",f="var(--ink)",w=400)=>`<text x="${X}" y="${Y}" text-anchor="${a}" fill="${f}" font-weight="${w}">${s}</text>`;
+ let g="",H,y;
+ const xt=Y=>[[0,"22 Nov","start"],[9,"1 Dec","middle"],[18,"10 Dec","middle"],[26,"18 Dec","end"]].map(([d,s,a])=>txt(a==="start"?x(d)-6:a==="end"?x(d)+8:x(d),Y,s,a,"var(--lab)")).join("");
+ if(k==="C"){
+  H=268; const pans=[["Top number","s",140,122,154,26,112],["Bottom number","b",90,76,96,152,232]];
+  pans.forEach(([n,p,t,a,b,y0,y1])=>{const Y=v=>y1-(y1-y0)*(v-a)/(b-a);
+   g+=txt(L,y0-10,n,"start","var(--ink)",650);
+   g+=`<rect x="${L}" y="${Y(t)}" width="${W-L}" height="${y1-Y(t)}" fill="#e3f0ee"/><line x1="${L}" x2="${W}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--soft)" stroke-width="1.5" stroke-dasharray="6 4"/>`;
+   g+=txt(L+4,Y(t)-7,"Target: under "+t,"start","var(--soft)");
+   R.forEach(r=>{const h=r[p]>=t,X=x(r.x),Z=Y(r[p]);g+=h?`<path d="M${X} ${Z-7}l6.500 11h-13z" fill="var(--doc)" stroke="#fff" stroke-width="1.500"/>`:`<circle cx="${X}" cy="${Z}" r="4.500" fill="var(--ac)"/>`});
+  });
+  g+=xt(254); y=null;
+ }else{
+  H=k==="A"?262:250; const y0=14,y1=H-34; y=v=>y1-(y1-y0)*(v-70)/(160-70);
+  (k==="B"?[120,160]:[80,120,160]).forEach(v=>g+=`<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/>`+txt(L-6,y(v)+5,v,"end","var(--lab)"));
+  if(k==="B")R.forEach(r=>{g+=`<rect class="m" x="${x(r.x)-4}" y="${y(r.s)}" width="8" height="${y(r.b)-y(r.s)}" rx="4" fill="${r.hi?"#b8480f":"#2c7a68"}"/>`;
+   if(r.hi)g+=`<path d="M${x(r.x)} ${y(r.s)-11}l5 7h-10z" fill="#b8480f"/>`});
+  [140,90].forEach(t=>g+=`<line x1="${L}" x2="${W}" y1="${y(t)}" y2="${y(t)}" stroke="var(--lab)" stroke-width="1.5" stroke-dasharray="6 4"/>`);
+  g+=txt(L+4,y(140)-7,"Target: under 140","start","var(--lab)",600);
+  if(k==="A"){
+   g+=txt(L+4,y(90)-7,"Target: under 90","start","var(--lab)",600);
+   [["s",140],["b",90]].forEach(([p,t])=>{g+=`<polyline points="${R.map(r=>x(r.x)+","+y(r[p])).join(" ")}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>`;
+    R.forEach(r=>{const h=r[p]>=t;g+=`<circle cx="${x(r.x)}" cy="${y(r[p])}" r="${h?5:4}" fill="${h?"var(--doc)":"var(--bg)"}" stroke="${h?"var(--bg)":"var(--ink)"}" stroke-width="${h?1.5:1.75}"/>`})});
+   g+=txt(W-2,y(148)-11,"148","end","var(--ink)",700)+txt(W-2,y(90)+22,"90","end","var(--ink)",700);
+  }else g+=txt(L-6,y(140)+5,"140","end","var(--ink)",700)+txt(L-6,y(90)+5,"90","end","var(--ink)",700)+txt(W-2,y(148)-16,"148/90","end","var(--ink)",700);
+  g+=xt(H-8);
+ }
+ const key={A:"Filled dots are above target.",B:"Each bar runs from the top number to the bottom number. Dashed lines are the targets, 140 and 90. Bars with an arrowhead are above target.",C:"Triangles are above target."}[k];
+ el.innerHTML=`<svg height="${H}" viewBox="0 0 ${W} ${H}" tabindex="0" role="img" aria-label="BP over the last 4 weeks. On target until 6 December, then above target on 5 of the last 7 days checked. Latest 148/90 on 18 December. Use left and right arrow keys to read each day."><line class="cur" y1="8" y2="${H-28}" stroke="var(--ink)" visibility="hidden"/>${g}</svg>`;el.parentNode.querySelector(".key").textContent=key;
+ const svg=el.firstChild,cur=svg.querySelector(".cur"),out=el.parentNode.querySelector(".read");let i=R.length-1;
+ const show=(n,c)=>{i=n;const r=R[i];out.textContent=`${r.d}: ${r.s}/${r.b}, ${r.hi?"above target":"on target"}`;cur.setAttribute("x1",x(r.x));cur.setAttribute("x2",x(r.x));cur.setAttribute("visibility",c?"visible":"hidden")};
+ show(i,false);
+ const at=e=>{const X=e.clientX-svg.getBoundingClientRect().left;let b=0;R.forEach((r,j)=>{if(Math.abs(x(r.x)-X)<Math.abs(x(R[b].x)-X))b=j});show(b,true)};
+ svg.onpointermove=at;svg.onpointerdown=at;svg.onpointerleave=()=>show(R.length-1,false);svg.onblur=()=>show(R.length-1,false);
+ svg.onkeydown=e=>{const s={ArrowLeft:-1,ArrowRight:1}[e.key];if(s){e.preventDefault();show(Math.max(0,Math.min(R.length-1,i+s)),true)}};
+}
+
+const stage=document.getElementById("stage"),tabs=["A","B","C"].map(k=>document.getElementById("t"+k));
+function pick(k){
+ const v=V[k];
+ stage.innerHTML=`<section class="s-phone"><h2 class="cap">1. Child’s page on a phone</h2><div class="phone ${k}">${v.phone()}</div></section>
+ <section class="s-land"><h2 class="cap">2. Landing page, top section</h2><div class="landing ${k}">${v.land()}</div></section>
+ <section class="s-parts"><h2 class="cap">3. Buttons and status labels</h2><div class="parts ${k}"><div class="btns">${call}<button type="button" class="btn">See all readings</button><button type="button" class="btn txt">Change visit date</button></div><div class="labels">${["ok","att","doc","act"].map(st).join("")}</div></div>${about(k)}</section>`;
+ tabs.forEach(t=>{const s=t.id==="t"+k;t.setAttribute("aria-selected",s);t.tabIndex=s?0:-1});
+ stage.setAttribute("aria-labelledby","t"+k);
+ stage.querySelectorAll(".chart").forEach(draw);
+ history.replaceState(null,"","#"+k);
+}
+tabs.forEach((t,i)=>{t.onclick=()=>pick("ABC"[i]);t.onkeydown=e=>{const s={ArrowLeft:2,ArrowRight:1}[e.key];if(s){const n=(i+s)%3;pick("ABC"[n]);tabs[n].focus()}}});
+let rw=innerWidth;addEventListener("resize",()=>{if(innerWidth!==rw){rw=innerWidth;stage.querySelectorAll(".chart").forEach(draw)}});
+addEventListener("hashchange",()=>V[location.hash.slice(1)]&&pick(location.hash.slice(1)));
+pick(V[location.hash.slice(1)]?location.hash.slice(1):"A");
+</script>
+</body>
+</html>

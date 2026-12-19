@@ -1,0 +1,31 @@
+// Makes the public website in site/ from design B. Nothing else from designs/ is copied.
+// node site-src/build.mjs --origin https://<site> --save https://<name>.convex.site/waitlist --contact <public contact>
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { parseArgs } from "node:util";
+const { origin, save, contact } = parseArgs({ options: { origin: { type: "string" }, save: { type: "string" }, contact: { type: "string" } } }).values;
+if (!origin || !save || !contact) throw new Error("Needs --origin, --save and --contact");
+const root = join(import.meta.dirname, ".."), B = join(root, "designs/close-to-home"), S = join(root, "designs/shared"), out = join(root, "site");
+rmSync(out, { recursive: true, force: true }); mkdirSync(join(out, "fonts"), { recursive: true });
+const swap = (text, pairs) => pairs.reduce((t, [a, b]) => { if (!t.includes(a)) throw new Error("Not found: " + a); return t.replaceAll(a, b); }, text);
+const links = t => t.replaceAll("join.html", "signup.html").replaceAll("health.html", "sample.html").replaceAll("setup.html", "invite.html").replaceAll("../shared/", "");
+const write = (name, text) => writeFileSync(join(out, name), text);
+const icon = '<link rel="icon" href="icon.svg" type="image/svg+xml">', foot = '<footer class="foot"><a class="brand" href="index.html">FamCare</a><p class="limits"><a href="privacy.html">How we use your details</a></p></footer></body></html>';
+const title = "Go beyond “I’m fine.” See weeks of Mom or Dad’s BP and sugar.", about = "For anyone living away from a parent with hypertension or diabetes. Your parent sends readings on WhatsApp. You see them together on one private page.";
+const share = `<meta name="description" content="${about}"><meta property="og:type" content="website"><meta property="og:site_name" content="FamCare"><meta property="og:title" content="${title}"><meta property="og:description" content="${about}"><meta property="og:url" content="${origin}/"><meta property="og:image" content="${origin}/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">`;
+const page = (from, to, pairs = []) => write(to, links(swap(readFileSync(join(B, from), "utf8"), [['<html lang="en">', '<html lang="en" data-live>'], ['<link rel="icon" href="data:,">', icon], ...pairs])));
+const index = ['<meta name="robots" content="noindex">', share];
+page("index.html", "index.html", [index, ["or suggest changing medicines.</p></footer>", 'or suggest changing medicines. <a href="privacy.html">How we use your details</a></p></footer>']]);
+page("join.html", "signup.html", [index, [/data-save="[^"]+"/.exec(readFileSync(join(B, "join.html"), "utf8"))[0], `data-save="${save}"`], ["</body></html>", foot]]);
+page("health.html", "sample.html");
+page("setup.html", "invite.html", [["Invite your parent | FamCare", "After you invite your parent | FamCare sample"], ["</body></html>", foot]]);
+write("privacy.html", swap(readFileSync(join(import.meta.dirname, "privacy.html"), "utf8"), [["{{CONTACT}}", contact.replace(/[&<>]/g, "")], ["</title>", `</title>${icon}`]]));
+for (const f of ["data.js", "core.js", "landing.js", "health.js", "style.css"]) write(f, links(readFileSync(join(B, f), "utf8")));
+for (const f of ["join.js", "setup.js"]) cpSync(join(S, f), join(out, f));
+write("base.css", readFileSync(join(S, "base.css"), "utf8").split("\n").filter(l => !/font-family:"(Instrument Sans|Anek Latin)";src/.test(l)).join("\n"));
+for (const f of ["newsreader.woff2", "figtree.woff2"]) cpSync(join(S, "fonts", f), join(out, "fonts", f));
+cpSync(join(import.meta.dirname, "icon.svg"), join(out, "icon.svg"));
+if (existsSync(join(import.meta.dirname, "share.jpg"))) cpSync(join(import.meta.dirname, "share.jpg"), join(out, "share.jpg")); else console.warn("No share.jpg yet");
+const csp = `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src ${new URL(save).origin}; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`;
+write("vercel.json", JSON.stringify({ headers: [{ source: "/(.*)", headers: [{ key: "Content-Security-Policy", value: csp }, { key: "X-Content-Type-Options", value: "nosniff" }, { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" }] }] }, null, 2));
+console.log("Built site/ for " + origin);

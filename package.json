@@ -1,0 +1,20 @@
+{
+  "name": "famcare",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test",
+    "chat": "node src/chat.ts",
+    "designs": "node designs/serve.mjs",
+    "site": "node site-src/serve.mjs"
+  },
+  "dependencies": {
+    "convex": "^1.52.0"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2"
+  }
+}
