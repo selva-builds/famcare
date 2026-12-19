@@ -19,7 +19,7 @@ page("index.html", "index.html", [index, ["or suggest changing medicines.</p></f
 page("join.html", "signup.html", [index, [/data-save="[^"]+"/.exec(readFileSync(join(B, "join.html"), "utf8"))[0], `data-save="${save}"`], ["</body></html>", foot]]);
 page("health.html", "sample.html");
 page("setup.html", "invite.html", [["Invite your parent | FamCare", "After you invite your parent | FamCare sample"], ["</body></html>", foot]]);
-write("privacy.html", swap(readFileSync(join(import.meta.dirname, "privacy.html"), "utf8"), [["{{CONTACT}}", contact.replace(/[&<>]/g, "")], ["</title>", `</title>${icon}`]]));
+write("privacy.html", swap(readFileSync(join(import.meta.dirname, "privacy.html"), "utf8"), [["{{CONTACT}}", contact.includes("@") ? `<a href="mailto:${contact}">${contact}</a>` : contact], ["</title>", `</title>${icon}`]]));
 for (const f of ["data.js", "core.js", "landing.js", "health.js", "style.css"]) write(f, links(readFileSync(join(B, f), "utf8")));
 for (const f of ["join.js", "setup.js"]) cpSync(join(S, f), join(out, f));
 write("base.css", readFileSync(join(S, "base.css"), "utf8").split("\n").filter(l => !/font-family:"(Instrument Sans|Anek Latin)";src/.test(l)).join("\n"));

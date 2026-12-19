@@ -9,7 +9,8 @@
     "test": "node --test",
     "chat": "node src/chat.ts",
     "designs": "node designs/serve.mjs",
-    "site": "node site-src/serve.mjs"
+    "site": "node site-src/serve.mjs",
+    "site:build": "node site-src/build.mjs --origin https://famcareapp.vercel.app --save https://fastidious-newt-945.convex.site/waitlist --contact selvaganesanwork@gmail.com"
   },
   "dependencies": {
     "convex": "^1.52.0"
