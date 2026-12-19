@@ -31,6 +31,10 @@ type Env = {
   readonly CONVEX_CLOUD_URL: string;
   readonly CONVEX_SITE_URL: string;
   readonly SITE_ORIGIN: string | undefined;
+  readonly WHATSAPP_APP_SECRET: string | undefined;
+  readonly WHATSAPP_NUMBER_ID: string | undefined;
+  readonly WHATSAPP_TOKEN: string | undefined;
+  readonly WHATSAPP_VERIFY_TOKEN: string | undefined;
 };
 
 /**

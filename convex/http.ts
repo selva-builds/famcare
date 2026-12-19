@@ -2,6 +2,7 @@ import { httpRouter } from "convex/server";
 import { env, httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { checkDetails } from "./details";
+import { failedDeliveries, readMessages, signedByMeta } from "./whatsappFormat";
 
 // Nothing is allowed until SITE_ORIGIN is set, so a new copy starts closed.
 const allowed = (origin: string | null) => origin !== null && (env.SITE_ORIGIN ?? "").split(",").includes(origin);
@@ -30,6 +31,29 @@ http.route({
     if (!d.ok) return reply(400, { field: d.field, message: d.message });
     const result = await ctx.runMutation(internal.waitlist.add, { name: d.name, phone: d.phone });
     return result === "saved" ? reply(200, { phone: d.phone }) : reply(429, {});
+  }),
+});
+
+// Meta calls this once, when the address is added, to check that it is ours.
+http.route({
+  path: "/whatsapp", method: "GET",
+  handler: httpAction(async (_ctx, request) => {
+    const q = new URL(request.url).searchParams;
+    const ok = !!env.WHATSAPP_VERIFY_TOKEN && q.get("hub.mode") === "subscribe" && q.get("hub.verify_token") === env.WHATSAPP_VERIFY_TOKEN;
+    return ok ? new Response(q.get("hub.challenge")) : new Response(null, { status: 403 });
+  }),
+});
+
+http.route({
+  path: "/whatsapp", method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const text = await request.text();
+    if (!(await signedByMeta(text, request.headers.get("X-Hub-Signature-256"), env.WHATSAPP_APP_SECRET))) return new Response(null, { status: 403 });
+    let body: unknown = null;
+    try { body = JSON.parse(text); } catch { return new Response(null, { status: 400 }); }
+    for (const code of failedDeliveries(body)) console.error(`WhatsApp could not deliver a reply: code ${code}`);
+    for (const message of readMessages(body, env.WHATSAPP_NUMBER_ID)) await ctx.runMutation(internal.whatsapp.receive, message);
+    return new Response(null, { status: 200 });
   }),
 });
 
