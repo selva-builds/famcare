@@ -30,6 +30,7 @@ import type { DataModel } from "./dataModel.js";
 type Env = {
   readonly CONVEX_CLOUD_URL: string;
   readonly CONVEX_SITE_URL: string;
+  readonly FAMCARE_MODE: string | undefined;
   readonly SITE_ORIGIN: string | undefined;
   readonly WHATSAPP_APP_SECRET: string | undefined;
   readonly WHATSAPP_NUMBER_ID: string | undefined;

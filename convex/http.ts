@@ -2,19 +2,32 @@ import { httpRouter } from "convex/server";
 import { env, httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { checkDetails } from "./details";
+import { codeIn, scramble } from "./secrets";
 import { failedDeliveries, readMessages, signedByMeta } from "./whatsappFormat";
 
 // Nothing is allowed until SITE_ORIGIN is set, so a new copy starts closed.
 const allowed = (origin: string | null) => origin !== null && (env.SITE_ORIGIN ?? "").split(",").includes(origin);
-const headers = (origin: string) => ({ "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Methods": "POST", "Access-Control-Allow-Headers": "Content-Type", Vary: "Origin" });
+const headers = (origin: string) => ({ "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Methods": "POST", "Access-Control-Allow-Headers": "Content-Type, Authorization", Vary: "Origin" });
 
 const http = httpRouter();
 
-http.route({
-  path: "/waitlist", method: "OPTIONS",
+for (const path of ["/waitlist", "/family"]) http.route({
+  path, method: "OPTIONS",
   handler: httpAction(async (_ctx, request) => {
     const origin = request.headers.get("Origin");
     return allowed(origin) ? new Response(null, { status: 204, headers: headers(origin!) }) : new Response(null, { status: 403 });
+  }),
+});
+
+// The child's private page. The key travels in a header, never in the web address.
+http.route({
+  path: "/family", method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const origin = request.headers.get("Origin");
+    if (!allowed(origin)) return new Response(null, { status: 403 });
+    const key = request.headers.get("Authorization")?.match(/^Bearer ([0-9a-f]{64})$/)?.[1];
+    const page = key ? await ctx.runQuery(internal.families.page, { keyHash: await scramble(key), now: Date.now() }) : null;
+    return new Response(page ?? "{}", { status: page ? 200 : 401, headers: { ...headers(origin!), "Content-Type": "application/json", "Cache-Control": "no-store" } });
   }),
 });
 
@@ -52,7 +65,10 @@ http.route({
     let body: unknown = null;
     try { body = JSON.parse(text); } catch { return new Response(null, { status: 400 }); }
     for (const code of failedDeliveries(body)) console.error(`WhatsApp could not deliver a reply: code ${code}`);
-    for (const message of readMessages(body, env.WHATSAPP_NUMBER_ID)) await ctx.runMutation(internal.whatsapp.receive, message);
+    for (const message of readMessages(body, env.WHATSAPP_NUMBER_ID)) {
+      const code = codeIn(message.text);
+      await ctx.runMutation(internal.whatsapp.receive, { ...message, ...(code ? { codeHash: await scramble(code) } : {}) });
+    }
     return new Response(null, { status: 200 });
   }),
 });

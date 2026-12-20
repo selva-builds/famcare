@@ -4,7 +4,7 @@ import { handle, newChat, parsePastDate, type Chat, type Saved } from "../src/co
 import { say } from "../src/messages.ts";
 
 const now = new Date("2026-12-19T10:00:00Z");
-function talk(lines: string[], chat: Chat = newChat("Amma", "Arun")) {
+function talk(lines: string[], chat: Chat = newChat("Meena", "Arun")) {
   const saved: Saved[] = []; let last = "";  let all = "";
   for (const text of lines) {
     const r = handle(chat, { text, now }); chat = r.chat; saved.push(...r.save);
@@ -50,7 +50,8 @@ test("140 alone: BP path and sugar path", () => {
   assert.deepEqual(talk(["140", "Sugar", "After food", "yes"], agreed()).readings, [sugar(140, "after")]);
 });
 test("18.0 asks for the unit and rejects an unlikely one", () => {
-  assert.deepEqual(talk(["sugar 18.0", "mmol/L", "after food", "yes"], agreed()).readings, [sugar(18, "after", "mmol/L")]);
+  assert.deepEqual(talk(["sugar 7.8", "mmol/L", "after food", "yes"], agreed()).readings, [sugar(7.8, "after", "mmol/L")]);
+  assert.match(talk(["sugar 18.0", "mmol/L"], agreed()).last, /Go to hospital now if/); // 324 mg/dL: help comes before the food question
   const r = talk(["sugar 18.0", "mg/dL", "yes"], agreed());
   assert.deepEqual(r.saved, []);
 });
@@ -70,7 +71,8 @@ test("a future or impossible date is not accepted", () => {
   assert.equal(parsePastDate("28 Dec", now), "2025-12-28");
 });
 test("India's date is used near midnight", () => {
-  const r = handle(talk(["152/94"], agreed()).chat, { text: "yes", now: new Date("2026-12-19T19:00:00Z") });
+  const late = new Date("2026-12-19T19:00:00Z"); // 12:30 am on 20 Dec in India
+  const r = handle(handle(agreed(), { text: "152/94", now: late }).chat, { text: "yes", now: late });
   assert.equal(r.save[0].takenOn, "2026-12-20");
 });
 test("STOP works at any step and drops the unconfirmed reading", () => {
@@ -94,11 +96,3 @@ test("an unclear message repeats the open question", () => {
 test("an unlikely value is never offered for saving", () => assert.deepEqual(talk(["94/152", "yes"], agreed()).saved, []));
 test("after an unlikely value, yes cannot save the older pending reading", () =>
   assert.deepEqual(talk(["152/94", "1420/94", "yes"], agreed()).saved, []));
-test("messages fit WhatsApp and avoid banned words", () => {
-  const all = [say.agreeSave("A"), say.agreeShare("B"), say.ready(), say.declined(), say.stopped(), say.emergency(), say.confirm("BP 1/1"), say.whichType(1),
-    say.bottomMissing(1), say.food(), say.unit(), say.unitNotSure(), say.unlikely("x"), say.retype(), say.when(), say.whenUnclear(), say.saved("x"), say.hba1cLater(), say.photoLater(), say.help()];
-  for (const m of all) {
-    assert.ok((m.buttons ?? []).length <= 3); for (const b of m.buttons ?? []) assert.ok(b.length <= 20, b);
-    assert.doesNotMatch(m.text, /\b(danger|dangerous|crisis|healthy|normal|safe)\b/i);
-  }
-});

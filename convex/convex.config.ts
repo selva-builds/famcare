@@ -2,6 +2,7 @@ import { defineApp } from "convex/server";
 import { v } from "convex/values";
 
 // SITE_ORIGIN: the addresses allowed to use the form, split by commas, for example https://famcare.example
+// FAMCARE_MODE: "test" lets readings in, with draft rules and made-up numbers only. Anything else refuses them.
 // WHATSAPP_*: set only on the copy that is connected to WhatsApp. Without them, WhatsApp messages are refused.
 const text = v.optional(v.string());
-export default defineApp({ env: { SITE_ORIGIN: text, WHATSAPP_NUMBER_ID: text, WHATSAPP_TOKEN: text, WHATSAPP_APP_SECRET: text, WHATSAPP_VERIFY_TOKEN: text } });
+export default defineApp({ env: { SITE_ORIGIN: text, FAMCARE_MODE: text, WHATSAPP_NUMBER_ID: text, WHATSAPP_TOKEN: text, WHATSAPP_APP_SECRET: text, WHATSAPP_VERIFY_TOKEN: text } });

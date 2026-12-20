@@ -34,20 +34,21 @@
     const tip = r => `${date(r.date)}, ${r.time}: ${value(r)} ${unit(r)}${r.food ? ", " + foodText[r.food] : ""}`;
     function draw() {
       const W = Math.max(260, el.clientWidth), H = o.height ?? (W < 480 ? 250 : 280), L = 38, R = 28, T = 26, B = 34;
-      const [lo, hi, step] = isBp ? [60, 160, 20] : kind === "after" ? [60, 220, 40] : [60, 180, 30];
-      const x = s => L + (W - L - R) * days(start, s) / span, y = v => T + (H - T - B) * (hi - v) / (hi - lo);
+      let [lo, hi, step] = isBp ? [60, 160, 20] : kind === "after" ? [60, 220, 40] : [60, 180, 30];
+      const all = rows.flatMap(r => isBp ? [r.top, r.bottom] : [r.value]); while (Math.max(...all) > hi) hi += step; while (Math.min(...all) < lo) lo -= step; while ((hi - lo) / step > 7) step *= 2;
+      const x = s => L + (W - L - R) * days(start, s) / span, y = v => T + (H - T - B) * (hi - v) / (hi - lo), at = r => x(r.date) + (r.nudge ?? 0);
       let g = "";
       for (let v = lo; v <= hi; v += step) g += `<line class="rule" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="tick" x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
       const every = span > 35 ? 14 : 7;
       for (let d = span % every; d <= span; d += every) { const s = F.shift(start, d); g += `<text class="tick" x="${x(s)}" y="${H - 8}" text-anchor="middle">${d === span ? "Today" : date(s)}</text>`; }
       const tl = v => `<line class="target" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/>`;
-      g += isBp ? tl(t.top) + tl(t.bottom) : (t.low ? tl(t.low) : "") + tl(t.high);
-      const lines = key => rows.slice(1).map((r, i) => `<line class="join${days(rows[i].date, r.date) > 7 ? " gap" : ""}" x1="${x(rows[i].date)}" y1="${y(rows[i][key])}" x2="${x(r.date)}" y2="${y(r[key])}"/>`).join("");
+      if (t) g += isBp ? tl(t.top) + tl(t.bottom) : (t.low ? tl(t.low) : "") + tl(t.high);
+      const lines = key => rows.slice(1).map((r, i) => `<line class="join${days(rows[i].date, r.date) > 7 ? " gap" : ""}" x1="${at(rows[i])}" y1="${y(rows[i][key])}" x2="${at(r)}" y2="${y(r[key])}"/>`).join("");
       if (isBp && look !== "capsule") g += lines("top") + lines("bottom"); else if (!isBp) g += lines("value");
       if (isBp && rows.length && look === "grid") g += `<line class="cross" x1="${x(rows[pick].date)}" x2="${x(rows[pick].date)}" y1="${T}" y2="${H - B}"/>`;
       if (!isBp && rows.length && look === "grid") g += `<line class="cross" x1="${x(rows[pick].date)}" x2="${x(rows[pick].date)}" y1="${T}" y2="${H - B}"/>`;
       rows.forEach((r, i) => {
-        const X = x(r.date), prev = i ? x(rows[i - 1].date) : -99, next = i < rows.length - 1 ? x(rows[i + 1].date) : 1e4;
+        const X = at(r), prev = i ? at(rows[i - 1]) : -99, next = i < rows.length - 1 ? at(rows[i + 1]) : 1e4;
         const hit = Math.min(44, X - prev, next - X), on = i === pick, shown = look === "capsule" || on;
         let m = `<rect class="hit" x="${X - hit / 2}" y="${T - 8}" width="${hit}" height="${H - T - B + 12}"/>`;
         if (isBp && look === "capsule") m += `<rect class="cap" x="${X - 7}" y="${y(r.top)}" width="14" height="${y(r.bottom) - y(r.top)}" rx="7"/>`;
@@ -79,7 +80,7 @@
     const start = data.stale ? F.shift(F.today, -70) : undefined;
     function show(k, pick) {
       kind = k; const rows = rowsOf(k); $$(".tabs button", el).forEach(b => b.setAttribute("aria-pressed", b.dataset.k === k));
-      $(".glabel", el).innerHTML = `<span>${k === "bp" ? "BP is measured in mmHg. Top and bottom number of each reading" : "Sugar is measured in mg/dL"}</span><span class="tkey">Guideline target: ${F.targets[k].text}</span>`;
+      $(".glabel", el).innerHTML = `<span>${k === "bp" ? "BP is measured in mmHg. Top and bottom number of each reading" : "Sugar is measured in mg/dL"}</span>${F.targets[k] ? `<span class="tkey">Guideline target: ${F.targets[k].text}</span>` : ""}`;
       const say = r => { $(".picked", el).innerHTML = `<b>${date(r.date)}, ${r.time}</b> ${value(r)} ${unit(r)}${r.food ? ", " + foodText[r.food] : ""}. ${r.how}.`; };
       api = chart($(".plot", el), { rows, kind: k, look, start, pick, height: o.height, onPick: (i, r) => { say(r); o.onPick?.(r); } });
       say(rows[pick ?? rows.length - 1]); $(".numbers div", el).innerHTML = table(rows, `${title[k]} readings`);

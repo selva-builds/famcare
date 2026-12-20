@@ -1,7 +1,19 @@
 // Plain functions for WhatsApp messages: no database and no network, so they can be tested on their own.
 import type { Out } from "../src/messages.ts";
 
-export type Incoming = { id: string; from: string; name: string; text: string; hasPhoto: boolean; sentAt: number; turn?: number };
+export type Incoming = { id: string; from: string; text: string; hasPhoto: boolean; sentAt: number; tapOf?: string };
+
+// A short fingerprint of a question, carried inside its buttons, so we know which question a tap belongs to.
+export function fingerprint(text: string): string {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619) >>> 0;
+  return h.toString(36);
+}
+const ALWAYS = /^(I need help|I cannot call|I called 108|I called doctor|I am going)$/;
+// A tap on an older question becomes an empty message, which makes the chat ask its current question again.
+// Asking for help always counts, whichever message it came from.
+export const readTap = (text: string, tapOf: string | undefined, open: string | undefined) => (tapOf === undefined || tapOf === open || ALWAYS.test(text) ? text : "");
+export const openAfter = (replies: Out[], before: string | undefined) => { const asked = replies.filter(r => r.buttons).at(-1); return asked ? fingerprint(asked.text) : before; };
 
 const hex = (s: string) => new Uint8Array((s.match(/../g) ?? []).map(h => parseInt(h, 16)));
 
@@ -26,13 +38,12 @@ export function readMessages(body: any, numberId: string | undefined): Incoming[
     for (const m of list(value.messages)) {
       if (typeof m?.id !== "string" || typeof m.from !== "string" || m.type === "reaction") continue;
       const tap = m.interactive?.button_reply;
-      const turn = /^t(\d+)-\d$/.exec(tap?.id ?? "")?.[1];
-      const name = list(value.contacts).find(c => c?.wa_id === m.from)?.profile?.name;
+      const tapOf = tap ? String(tap.id ?? "").split("-")[0] : undefined;
       found.push({
-        id: m.id, from: m.from, name: typeof name === "string" ? name.slice(0, 60) : "",
+        id: m.id, from: m.from,
         text: String(m.text?.body ?? tap?.title ?? m.image?.caption ?? m.document?.caption ?? "").slice(0, 1000),
         hasPhoto: m.type === "image" || m.type === "document", sentAt: Number(m.timestamp) * 1000,
-        ...(turn ? { turn: Number(turn) } : {}),
+        ...(tapOf === undefined ? {} : { tapOf }),
       });
     }
   }
@@ -45,12 +56,11 @@ export function failedDeliveries(body: any): number[] {
     .filter(s => s?.status === "failed").flatMap(s => list(s.errors)).map(e => Number(e?.code));
 }
 
-// The turn number in each button lets us ignore a tap on an old message.
-export function toWhatsApp(to: string, out: Out, turn: number) {
+export function toWhatsApp(to: string, out: Out) {
   const base = { messaging_product: "whatsapp", recipient_type: "individual", to };
   if (!out.buttons) return { ...base, type: "text", text: { body: out.text, preview_url: false } };
   return { ...base, type: "interactive", interactive: {
     type: "button", body: { text: out.text },
-    action: { buttons: out.buttons.map((title, i) => ({ type: "reply", reply: { id: `t${turn}-${i}`, title } })) },
+    action: { buttons: out.buttons.map((title, i) => ({ type: "reply", reply: { id: `${fingerprint(out.text)}-${i}`, title } })) },
   } };
 }

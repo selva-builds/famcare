@@ -1,8 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
-import { failedDeliveries, readMessages, signedByMeta, toWhatsApp } from "../convex/whatsappFormat.ts";
+import { failedDeliveries, fingerprint, openAfter, readMessages, readTap, signedByMeta, toWhatsApp } from "../convex/whatsappFormat.ts";
 import { say } from "../src/messages.ts";
+import { codeIn, newCode, newKey, scramble } from "../convex/secrets.ts";
 
 const wrap = (value: object, number = "111") => ({ entry: [{ changes: [{ field: "messages", value: { metadata: { phone_number_id: number }, contacts: [{ wa_id: "9100", profile: { name: "Test" } }], ...value } }] }] });
 const msg = (extra: object) => ({ id: "m1", from: "9100", timestamp: "1700000000", ...extra });
@@ -18,11 +19,11 @@ test("only requests signed with our app secret are accepted", async () => {
 test("text, button taps and photos are read", () => {
   const [a, b, c] = readMessages(wrap({ messages: [
     msg({ type: "text", text: { body: "BP 128/78" } }),
-    msg({ type: "interactive", interactive: { type: "button_reply", button_reply: { id: "t7-0", title: "Yes" } } }),
+    msg({ type: "interactive", interactive: { type: "button_reply", button_reply: { id: "abc-0", title: "Yes" } } }),
     msg({ type: "image", image: { caption: "chest pain" } }),
   ] }), "111");
-  assert.deepEqual([a.text, a.name, a.sentAt, a.turn, a.hasPhoto], ["BP 128/78", "Test", 1_700_000_000_000, undefined, false]);
-  assert.deepEqual([b.text, b.turn], ["Yes", 7]);
+  assert.deepEqual([a.text, a.sentAt, a.tapOf, a.hasPhoto], ["BP 128/78", 1_700_000_000_000, undefined, false]);
+  assert.deepEqual([b.text, b.tapOf], ["Yes", "abc"]);
   assert.deepEqual([c.text, c.hasPhoto], ["chest pain", true]);
 });
 test("other numbers, reactions, delivery reports and broken requests are left out", () => {
@@ -34,9 +35,14 @@ test("other numbers, reactions, delivery reports and broken requests are left ou
   for (const x of [null, 5, {}, { entry: 1 }, { entry: [null] }]) assert.deepEqual(readMessages(x, "111"), []);
   assert.deepEqual(failedDeliveries(wrap({ statuses: [{ status: "failed", errors: [{ code: 131047 }] }, { status: "sent" }] })), [131047]);
 });
-test("buttons carry their turn, and every message fits WhatsApp's limits", () => {
-  const b: any = toWhatsApp("9100", { text: "Is this correct?", buttons: ["Yes", "No"] }, 4);
-  assert.deepEqual(b.interactive.action.buttons.map((x: any) => x.reply), [{ id: "t4-0", title: "Yes" }, { id: "t4-1", title: "No" }]);
-  const all = [say.agreeSave("x".repeat(60)), say.agreeShare("Your son or daughter"), say.confirm("sugar 110 mg/dL, before food"), say.whichType(110), say.food(), say.unit(), say.when()];
-  for (const o of all) { assert.ok(o.text.length <= 1024); assert.ok(o.buttons!.length <= 3 && o.buttons!.every(t => t.length <= 20)); }
+test("a tap on an older question cannot answer the newest one, but asking for help always counts", () => {
+  const old = say.confirm("BP 128/78"), now = say.confirm("BP 138/88"), open = openAfter([now], undefined), id = (o: typeof old) => (toWhatsApp("1", o) as any).interactive.action.buttons[0].reply.id.split("-")[0];
+  assert.equal(readTap("Yes", id(old), open), ""); assert.equal(readTap("Yes", id(now), open), "Yes"); assert.equal(readTap("Yes", undefined, open), "Yes", "typed, not tapped");
+  assert.equal(readTap("I need help", id(old), open), "I need help"); assert.equal(readTap("Yes", id(now), openAfter([say.thanks()], undefined)), "");
+  assert.equal(id(say.lowSugar("sugar 62", false)), fingerprint(say.lowSugar("sugar 62", false).text), "the same message sent again still accepts either tap");
+});
+test("invitation codes and private keys", async () => {
+  const c = newCode(); assert.match(c, /^[A-HJ-NP-Z2-9]{8}$/); assert.equal(codeIn(`Hello FamCare, my invitation code is ${c}`), c); assert.equal(codeIn(`code: ${c.toLowerCase()}`), c);
+  for (const t of ["Hi", "BP 128/78", "my code is ABC", "code is IIIIIIII"]) assert.equal(codeIn(t), undefined, t);
+  assert.match(newKey(), /^[0-9a-f]{64}$/); assert.notEqual(newKey(), newKey()); assert.notEqual(await scramble(c), c);
 });

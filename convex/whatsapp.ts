@@ -1,15 +1,18 @@
 import { v } from "convex/values";
-import { env, internalAction, internalMutation } from "./_generated/server";
+import { env, internalAction, internalMutation, type MutationCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
-import { handle, newChat, type Chat } from "../src/conversation.ts";
-import { toWhatsApp } from "./whatsappFormat";
+import type { Doc, Id } from "./_generated/dataModel";
+import { handle, newChat, onTimer, type Chat, type Result } from "../src/conversation.ts";
+import { say, type Out } from "../src/messages.ts";
+import { mayTakeReadings, RULES_VERSION } from "../src/rules.ts";
+import { openAfter, readTap, toWhatsApp } from "./whatsappFormat";
 
 const DAY = 86_400_000;
 const out = v.object({ text: v.string(), buttons: v.optional(v.array(v.string())) });
 
 // One message in: work out the reply, save what the parent confirmed, then send the replies.
 export const receive = internalMutation({
-  args: { id: v.string(), from: v.string(), name: v.string(), text: v.string(), hasPhoto: v.boolean(), sentAt: v.number(), turn: v.optional(v.number()) },
+  args: { id: v.string(), from: v.string(), text: v.string(), hasPhoto: v.boolean(), sentAt: v.number(), tapOf: v.optional(v.string()), codeHash: v.optional(v.string()) },
   returns: v.null(),
   handler: async (ctx, m) => {
     // Meta can deliver the same message again for up to 7 days. Handle it once.
@@ -17,32 +20,70 @@ export const receive = internalMutation({
     await ctx.db.insert("seenMessages", { messageId: m.id });
     for (const old of await ctx.db.query("seenMessages").withIndex("by_creation_time", q => q.lt("_creationTime", Date.now() - 8 * DAY)).take(20)) await ctx.db.delete("seenMessages", old._id);
 
-    const row = await ctx.db.query("chats").withIndex("by_phone", q => q.eq("phone", m.from)).first();
-    const chat: Chat = row ? JSON.parse(row.state) : newChat(m.name || "there", "Your son or daughter");
-    // A tap on an older message must never answer the newest question, so ask the question again.
-    const staleTap = m.turn !== undefined && m.turn !== row?.turn;
-    const now = new Date(m.sentAt > 0 ? Math.min(m.sentAt, Date.now()) : Date.now());
-    const r = handle(chat, { text: staleTap ? "" : m.text, hasPhoto: m.hasPhoto, now });
+    const reply = (replies: Out[]) => ctx.scheduler.runAfter(0, internal.whatsapp.send, { to: m.from, replies });
+    if (!mayTakeReadings(env.FAMCARE_MODE)) { await reply([say.notOpen()]); return null; }
 
-    const turn = (row?.turn ?? 0) + 1;
-    const state = JSON.stringify(r.chat);
-    if (row) await ctx.db.patch("chats", row._id, { state, turn });
-    else await ctx.db.insert("chats", { phone: m.from, state, turn });
-    for (const s of r.save) await ctx.db.insert("readings", { phone: m.from, ...s });
-    await ctx.scheduler.runAfter(0, internal.whatsapp.send, { to: m.from, turn, replies: r.replies });
+    let row = await ctx.db.query("chats").withIndex("by_phone", q => q.eq("phone", m.from)).first(), text = m.text;
+    if (!row) {
+      const family = m.codeHash ? await ctx.db.query("families").withIndex("by_code", q => q.eq("codeHash", m.codeHash)).first() : null;
+      if (!family) { await reply([say.needInvite()]); return null; } // nothing about this person is kept
+      await ctx.db.patch("families", family._id, { codeHash: undefined }); // a code works once
+      const id = await ctx.db.insert("chats", { family: family._id, phone: m.from, state: JSON.stringify(newChat(family.parent, family.child)) });
+      row = (await ctx.db.get("chats", id))!; text = "Hi";
+    }
+    const past = await ctx.db.query("readings").withIndex("by_family", q => q.eq("family", row.family)).order("desc").take(300);
+    const now = new Date(m.sentAt > 0 ? Math.min(m.sentAt, Date.now()) : Date.now());
+    await keep(ctx, row, handle(JSON.parse(row.state) as Chat, { text: readTap(text, m.tapOf, row.open), hasPhoto: m.hasPhoto, now, past }), now);
     return null;
   },
 });
 
-export const send = internalAction({
-  args: { to: v.string(), turn: v.number(), replies: v.array(out) },
+// A waiting time has passed, such as 15 minutes after a low sugar.
+export const timer = internalMutation({
+  args: { chat: v.id("chats"), kind: v.union(v.literal("no-reply"), v.literal("recheck"), v.literal("expire")), since: v.string() },
   returns: v.null(),
-  handler: async (_ctx, { to, turn, replies }) => {
+  handler: async (ctx, { chat, kind, since }) => {
+    const row = await ctx.db.get("chats", chat), now = new Date();
+    const r = row && onTimer(JSON.parse(row.state) as Chat, { kind, since }, now);
+    if (row && r) await keep(ctx, row, r, now);
+    return null;
+  },
+});
+
+async function keep(ctx: MutationCtx, row: Doc<"chats">, r: Result, now: Date) {
+  const was = (JSON.parse(row.state) as Chat).step.at, { family } = row;
+  if (r.erase) await erase(ctx, family);
+  await ctx.db.patch("chats", row._id, { state: JSON.stringify(r.chat), open: openAfter(r.replies, was === r.chat.step.at ? row.open : undefined) });
+  for (const s of r.save) await ctx.db.insert("readings", { family, ...s });
+  for (const n of r.notes) await ctx.db.insert("notes", { family, ...n, rulesVersion: RULES_VERSION, at: now.toISOString() });
+  for (const t of r.timers) await ctx.scheduler.runAfter(t.minutes * 60_000, internal.whatsapp.timer, { chat: row._id, kind: t.kind, since: t.since });
+  if (r.replies.length) await ctx.scheduler.runAfter(0, internal.whatsapp.send, { to: row.phone, replies: r.replies });
+}
+
+// Deletes readings and notes in batches. Only what exists now goes: anything saved after a new START stays.
+async function erase(ctx: MutationCtx, family: Id<"families">, before = Date.now()) {
+  let full = false;
+  for (const table of ["readings", "notes"] as const) {
+    const rows = await ctx.db.query(table).withIndex("by_family", q => q.eq("family", family).lte("_creationTime", before)).take(200);
+    for (const x of rows) await ctx.db.delete(table, x._id as never);
+    full ||= rows.length === 200;
+  }
+  if (full) await ctx.scheduler.runAfter(0, internal.whatsapp.eraseMore, { family, before });
+}
+export const eraseMore = internalMutation({
+  args: { family: v.id("families"), before: v.number() }, returns: v.null(),
+  handler: async (ctx, { family, before }) => { await erase(ctx, family, before); return null; },
+});
+
+export const send = internalAction({
+  args: { to: v.string(), replies: v.array(out) },
+  returns: v.null(),
+  handler: async (_ctx, { to, replies }) => {
     if (!env.WHATSAPP_TOKEN || !env.WHATSAPP_NUMBER_ID) { console.error("WhatsApp is not set up: the token or number ID is missing"); return null; }
     for (const reply of replies) { // one at a time, so they arrive in order
       const res = await fetch(`https://graph.facebook.com/v26.0/${env.WHATSAPP_NUMBER_ID}/messages`, {
         method: "POST", headers: { Authorization: `Bearer ${env.WHATSAPP_TOKEN}`, "Content-Type": "application/json" },
-        body: JSON.stringify(toWhatsApp(to, reply, turn)),
+        body: JSON.stringify(toWhatsApp(to, reply)),
       });
       if (!res.ok) {
         const code = (await res.json().catch(() => null))?.error?.code;

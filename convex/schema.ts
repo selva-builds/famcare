@@ -14,9 +14,13 @@ export default defineSchema({
   // People waiting to join. Only contact details: never readings or anything about the parent's health.
   waitlist: defineTable({ name: v.string(), phone: v.string() }).index("by_phone", ["phone"]),
 
-  // WhatsApp test. MADE-UP READINGS ONLY until we decide where real ones are stored (Decision log, O11).
-  // state: where the chat is up to, including a reading still waiting for "yes".
-  chats: defineTable({ phone: v.string(), state: v.string(), turn: v.number() }).index("by_phone", ["phone"]),
-  readings: defineTable({ phone: v.string(), reading, takenOn: v.string(), savedAt: v.string(), source: v.literal("typed"), takenJustNow: v.boolean() }).index("by_phone", ["phone"]),
+  // Everything below is for testing. MADE-UP READINGS ONLY until we decide where real ones are stored (Decision log, O11).
+  families: defineTable({ parent: v.string(), child: v.string(), codeHash: v.optional(v.string()), keyHash: v.string() }).index("by_code", ["codeHash"]).index("by_key", ["keyHash"]),
+  // state: where the chat is up to, with the health answers, visit date and any reading still waiting for "yes".
+  // open: the last question that had buttons, so a tap on an older one cannot answer it.
+  chats: defineTable({ family: v.id("families"), phone: v.string(), state: v.string(), open: v.optional(v.string()) }).index("by_phone", ["phone"]).index("by_family", ["family"]),
+  readings: defineTable({ family: v.id("families"), reading, takenOn: v.string(), takenAt: v.optional(v.string()), savedAt: v.string(), source: v.literal("typed"), takenJustNow: v.boolean() }).index("by_family", ["family"]),
+  // What the child's page says to do, with the rule and version behind it. Nothing here is sent to a phone.
+  notes: defineTable({ family: v.id("families"), level: v.union(v.literal("now"), v.literal("today"), v.literal("week"), v.literal("info")), text: v.string(), rule: v.optional(v.string()), rulesVersion: v.string(), confirmed: v.boolean(), at: v.string() }).index("by_family", ["family"]),
   seenMessages: defineTable({ messageId: v.string() }).index("by_message", ["messageId"]),
 });

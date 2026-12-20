@@ -29,12 +29,14 @@ test("the Needs attention sample meets the draft rule: above target on more than
 test("nothing is shown before consent, or after it is withdrawn", () => {
   for (const k of ["consent", "first", "loading", "error", "stopped"]) { const s = F.scenarios[k]; assert.deepEqual([s.bp, s.sugar, s.hba1c, s.visit], [[], [], null, null]); }
 });
-test("the sample chats match what the real chat code says", () => {
+test("design B's sample chats match what the real chat code says", async () => {
+  // @ts-ignore plain script that sets globalThis.FAM
+  await import("../designs/close-to-home/data.js"); const B = (globalThis as any).FAM;
   const now = new Date("2026-12-19T08:10:00+05:30");
   const run = (key: string, agreed: boolean) => {
     let chat = newChat("Meena", "Arun"); const send = (text: string) => { const r = handle(chat, { text, now }); chat = r.chat; return r.replies; };
-    const first = send("Hi"); if (agreed) { send("I agree"); send("I agree"); }
-    const said = F.chats[key].messages, out: any[] = agreed ? [] : [...first.map(o => ({ from: "famcare", ...o }))];
+    const first = send("Hi"); if (agreed) { send("I agree"); send("I agree"); for (const _ of [1, 2, 3, 4]) send("Not sure"); chat.visitAsked = true; }
+    const said = B.chats[key].messages, out: any[] = agreed ? [] : [...first.map(o => ({ from: "famcare", ...o }))];
     for (const m of said) if (m.from === "parent") out.push(m, ...send(m.text).map(o => ({ from: "famcare", ...o })));
     assert.deepEqual(JSON.parse(JSON.stringify(out)), said);
   };
@@ -53,7 +55,7 @@ test("links between pages work, and no page loads anything from outside", () => 
 test("design B keeps the same sample data as the others, and none of its old wording", async () => {
   // @ts-ignore plain script that sets globalThis.FAM
   await import("../designs/close-to-home/data.js");
-  const { faq: _b, ...b } = (globalThis as any).FAM, { faq: _a, ...a } = F;
+  const { faq: _b, chats: _c, ...b } = (globalThis as any).FAM, { faq: _a, chats: _d, ...a } = F;
   assert.notEqual((globalThis as any).FAM, F);
   assert.equal(JSON.stringify(b), JSON.stringify(a));
   for (const [name, text] of files) if (name.startsWith("close-to-home/")) assert.doesNotMatch(text.replace(/\/\/.*$/gm, ""), /early access|waitlist(?!["`])|high BP|health card|until now|\bAmma\b/i, name);

@@ -9,7 +9,9 @@
  */
 
 import type * as details from "../details.js";
+import type * as families from "../families.js";
 import type * as http from "../http.js";
+import type * as secrets from "../secrets.js";
 import type * as waitlist from "../waitlist.js";
 import type * as whatsapp from "../whatsapp.js";
 import type * as whatsappFormat from "../whatsappFormat.js";
@@ -22,7 +24,9 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   details: typeof details;
+  families: typeof families;
   http: typeof http;
+  secrets: typeof secrets;
   waitlist: typeof waitlist;
   whatsapp: typeof whatsapp;
   whatsappFormat: typeof whatsappFormat;
