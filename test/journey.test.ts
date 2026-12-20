@@ -47,7 +47,7 @@ test("still low after taking sugar twice: hospital", () => {
 });
 test("the same low sent twice in a row does not jump ahead", () => assert.doesNotMatch(setUp().say("sugar 62", "sugar 62", "sugar 62").last, /hospital or health centre now/));
 test("nobody who may not be able to swallow is told to take sugar", () => {
-  for (const t of ["sugar 62 and cannot swallow", "sugar 60 she is unconscious", "sugar 55, having fits", "sugar 62, not waking"]) { const p = setUp().say(t); assert.match(p.last, /give nothing by mouth\. Call 108/, t); assert.doesNotMatch(p.last, /teaspoons/, t); assert.equal(p.notes[0].level, "now"); }
+  for (const t of ["sugar 62 and cannot swallow", "sugar 60 she is unconscious", "sugar 55, having fits", "sugar 62, not waking"]) { const p = setUp().say(t); assert.match(p.last, /^Call 108 now[^]*give nothing by mouth/, t); assert.doesNotMatch(p.last, /teaspoons/, t); assert.equal(p.notes[0].level, "now"); }
 });
 test("no reply to a low: the message is repeated and the child is told", () => {
   const p = setUp().say("sugar 62"), n = p.notes.length; p.wait(5); assert.match(p.last, /3 teaspoons/); assert.match(p.notes[n].text, /have not replied/);
@@ -75,7 +75,7 @@ test("a wrong urgent number can be corrected, and silence is still followed up",
 test("an old reading is saved with its date and is never treated as an emergency now", () => {
   const p = setUp().say("BP 190/122 yesterday"); assert.match(p.last, /taken on 18 Dec/); assert.deepEqual(p.notes, []); p.say("Yes"); assert.equal(p.saved[0].takenOn, "2026-12-18"); assert.equal(p.saved[0].takenJustNow, false);
   assert.equal(setUp().say("sugar 62 12 Dec", "Before food", "yes").saved[0].takenOn, "2026-12-12");
-  assert.match(setUp().say("BP 190/122 yesterday, chest pain now").last, /call 108 now/);
+  assert.match(setUp().say("BP 190/122 yesterday, chest pain now").last, /^Call 108 now/);
   const late = setUp().say("sugar 62", "Taken earlier", "Yesterday"); assert.match(late.last, /taken on 18 Dec/);
 });
 test("warning signs at any reading reach the child, but only after the parent agreed to share", () => {
@@ -113,7 +113,7 @@ test("whatever is typed: no saving without both agreements and a yes, and nothin
       if (!rnd(6)) { p.wait([5, 15, 120, 1500][rnd(4)]); path.push("(wait)"); }
       const was = p.chat.step.at, w = words[rnd(words.length)], s = p.saved.length, n = p.notes.length, queue = JSON.stringify(p.chat.queue[0]?.reading), checked = (p.chat.step as any).checked; path.push(w); p.say(w);
       if (p.saved.length > s) { assert.ok(was === "confirm" && /^yes$|^i agree$/i.test(w) || was === "when" && checked, path.join(" > ")); assert.equal(JSON.stringify(p.saved.at(-1)!.reading), queue, path.join(" > ")); }
-      if (["new", "agree-save", "agree-share", "stopped"].includes(was)) { assert.equal(p.saved.length <= s, true); assert.equal(p.notes.length, n, path.join(" > ")); }
+      if (["new", "agree-save", "agree-share", "stopped"].includes(was)) { assert.equal(p.saved.length <= s, true); assert.ok(p.notes.length <= n, path.join(" > ")); } // fewer is fine: deleting clears them
       if (p.chat.step.at === "stopped") assert.deepEqual(p.chat.queue, [], path.join(" > "));
       for (const b of p.buttons) assert.ok(b.length <= 20);
     }
@@ -121,7 +121,7 @@ test("whatever is typed: no saving without both agreements and a yes, and nothin
 });
 test("every message fits WhatsApp and avoids banned words", () => {
   const r = "sugar 110 mmol/L, before food", full = { bp: "yes", diabetes: "yes" } as const, name = "M".repeat(60);
-  const all = [say.notOpen(), say.needInvite(), say.agreeSave(name, name), say.agreeShare(name), say.questionsFirst(), say.ready(name, name, full), say.help(full), say.thanks(), say.declined(), say.stopped(name), say.stillStopped(), say.eraseCheck(), say.erased(), say.wrongPerson(), say.confirm(r), say.confirm(r, "12 Dec"), say.whichType(1), say.bottomMissing(1), say.food(), say.unit(), say.unitNotSure(), say.unlikely("x"), say.retype(), say.when(), say.whenUnclear(), say.saved(r), say.hba1cLater(), say.photoLater(), say.medicine(), say.visit(), say.visitCheck("x"), say.visitSaved("x", name), say.visitUnclear(), say.visitNone(), say.onTarget(r, "x"), say.checkTomorrow(r, "x", true), say.planVisit(r, "BP", 1, 2), say.doctorThisWeek(r), say.doctorTomorrow(r), say.askDoctorToCheck(r), say.closeToLow(r), say.afterLow(r), say.lowTwice(2), say.emergency(), say.needHelp(name), say.cannotCall(name), say.noted(), say.veryHighBp(r), say.veryHighBpSign(r), say.veryHighBpNoSign(r), say.lowBp(r), say.lowBpSign(r), say.lowBpNoSign(r), say.veryHighSugar(r), say.veryHighSugarSign(), say.veryHighSugarNoSign(r), say.lowSugar(r, true), say.lowSugarHospital(r), say.tookSugar(), say.recheck(), say.stillUnwell(), say.takeSugarAgain(), say.stayWithSomeone(name), say.retypeUrgent()];
+  const all = [say.notOpen(), say.needInvite(), say.agreeSave(name, name), say.agreeShare(name), say.questionsFirst(), say.ready(name, name, full), say.help(full), say.thanks(), say.declined(), say.stopped(name), say.stillStopped(), say.eraseCheck(), say.erased(), say.wrongPerson(), say.confirm(r), say.confirm(r, "12 Dec"), say.whichType(1), say.bottomMissing(1), say.food(), say.unit(), say.unitNotSure(), say.unlikely("x"), say.retype(), say.when(), say.whenUnclear(), say.saved(r), say.hba1cLater(), say.photoLater(), say.medicine(), say.visit(), say.visitCheck("x"), say.visitSaved("x", name), say.visitUnclear(), say.visitNone(), say.onTarget(r, "x"), say.checkTomorrow(r, "x", true), say.planVisit(r, "BP", 1, 2), say.doctorThisWeek(r), say.doctorTomorrow(r), say.askDoctorToCheck(r), say.closeToLow(r), say.afterLow(r), say.lowTwice(2), say.emergency(), say.needHelp(name), say.cannotCall(name), say.noted(), say.veryHighBp(r), say.veryHighBpSign(r), say.veryHighBpNoSign(r), say.lowBp(r), say.lowBpSign(r), say.lowBpNoSign(r), say.veryHighSugar(r), say.veryHighSugarSign(), say.veryHighSugarNoSign(r), say.lowSugar(r, true), say.lowSugarHospital(r), say.tookSugar(), say.recheck(), say.stillUnwell(), say.takeSugarAgain(), say.stayWithSomeone(name), say.retypeUrgent(), say.byMistake(), say.anySigns(), say.noSigns(full), say.distress(), say.whichTypeLow(62), say.whose(name), say.notTheirs(), say.savedOld(r, "12 Dec", true), say.lowSugar(r, true, true)];
   const source = readFileSync(new URL(import.meta.url), "utf8"); for (const key of Object.keys(say)) assert.ok(source.includes(`say.${key}(`), `say.${key} is not checked here`);
   for (const m of all) { assert.ok(m.text.length <= 1024, m.text); assert.ok((m.buttons ?? []).length <= 3); for (const b of m.buttons ?? []) assert.ok(b.length <= 20, b); assert.doesNotMatch(m.text, /\b(danger|dangerous|crisis|healthy|normal|safe|amma)\b/i); }
   for (const f of Object.values(tell)) assert.doesNotMatch((f as any)("Mom", "x", 1, 2), /\b(danger|dangerous|crisis|healthy|normal|safe)\b/i);
@@ -137,7 +137,7 @@ test("the child's page shows confirmed readings, targets, the visit and what to 
   assert.deepEqual(v.readings.map((r: any) => r.result), ["Within target (under 130/80)", "Above target (under 130/80)", "Above target (80 to 130)", "Very high"]);
   assert.deepEqual(v.readings.map((r: any) => r.nudge), [-13, 0, 0, 0]); assert.equal(v.readings[2].value, 141); assert.match(v.readings[2].shown, /7.8 mmol\/L/); assert.equal(v.readings[3].value, undefined);
   assert.deepEqual(v.visit, { date: "2026-12-28", days: 9 }); assert.equal(v.stale, false);
-  p.wait(30 * 1440); assert.equal(view(p).stale, true); assert.equal(view(p).visit, null); assert.deepEqual(view(p).notes, []);
+  p.wait(30 * 1440); assert.equal(view(p).stale, false); p.wait(6 * 1440); assert.equal(view(p).stale, true); assert.equal(view(p).visit, null); assert.deepEqual(view(p).notes, []);
 });
 test("without health answers the child's page shows no target or verdict", () => {
   const v = view(setUp("Not sure", "Not sure", "Not sure", "Not sure").say("BP 136/84", "Yes")); assert.deepEqual(v.targets, {}); assert.equal(v.readings[0].result, "");

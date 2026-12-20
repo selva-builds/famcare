@@ -36,7 +36,7 @@ export function childView(chat: Chat, saved: Saved[], notes: StoredNote[], now: 
   const last = readings.at(-1);
   return {
     ...base, view: readings.length ? "page" as const : "first" as const, readings: points,
-    stale: last !== undefined && daysBetween(last.date, today) >= 28,
+    stale: last !== undefined && daysBetween(last.date, today) >= 35,
     targets: { ...(t.bp ? { bp: t.bp } : {}), ...(t.sugar ?? {}) },
     visit: chat.visit && chat.visit >= today ? { date: chat.visit, days: daysBetween(today, chat.visit) } : null,
     notes: notes.filter(n => now.getTime() - Date.parse(n.at) < NOTE_DAYS[n.level] * 86_400_000).sort((a, b) => b.at.localeCompare(a.at)).map(n => ({ level: n.level, text: n.text, confirmed: n.confirmed, when: `${indiaDate(new Date(n.at)) === today ? "Today" : "Earlier"}, ${time(n.at)}` })),

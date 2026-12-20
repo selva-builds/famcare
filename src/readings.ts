@@ -1,6 +1,8 @@
 // Reads typed BP and sugar values with plain code. No AI.
 // It never guesses: anything missing or unlikely comes back as an issue to ask about.
 
+import { withoutDoses } from "./words.ts";
+
 export type Food = "before" | "after";
 export type Unit = "mg/dL" | "mmol/L";
 export type Bp = { type: "bp"; top: number; bottom: number; pulse?: number };
@@ -13,7 +15,7 @@ export type Issue =
   | { issue: "unlikely"; text: string }
   | { issue: "hba1c" };
 
-export type Parsed = { readings: Reading[]; issues: Issue[] };
+export type Parsed = { readings: Reading[]; issues: Issue[]; others?: boolean }; // others: more sugar numbers were sent than we could use
 
 const BP_WORD = /\b(bp|b\.p|blood pressure|pressure)\b/i;
 const SUGAR_WORD = /\b(sugar|glucose|bg|rbs|fbs|ppbs|fasting|pp)\b/i;
@@ -50,8 +52,16 @@ function withoutTimes(text: string): string {
     .replace(/\b\d+\s*(hours?|hrs?|minutes?|mins?|days?)\b/gi, " ");
 }
 
+// Meters show LO or HI when sugar is beyond what they can measure. "Low" in any form counts. A plain "hi" is a greeting.
+function meterWord(text: string): "HI" | "LO" | undefined {
+  if (BP_WORD.test(text) || /\b(not|no|never|isn'?t|if|what|why|when|how)\b/i.test(text)) return undefined;
+  const about = /\b(sugar|glucose|meter|glucometer|machine)\b/i.test(text);
+  if (/^(lo|low)[.! ]*$/i.test(text.trim()) || (about && /\b(lo|low)\b/i.test(text))) return "LO";
+  return text.trim() === "HI" || (about && /\bhi\b/i.test(text)) || (/\b(meter|glucometer|machine)\b/i.test(text) && /\bhigh\b/i.test(text)) ? "HI" : undefined;
+}
+
 export function parseReadings(input: string): Parsed {
-  let text = withoutTimes(input);
+  let text = withoutDoses(withoutTimes(input)), others = false;
   const readings: Reading[] = [];
   const issues: Issue[] = [];
 
@@ -77,20 +87,28 @@ export function parseReadings(input: string): Parsed {
   const saysSugar = SUGAR_WORD.test(text) || findUnit(text) !== undefined || findFood(text) !== undefined;
   const food = findFood(text);
 
-  const word = text.match(/\b(hi|high|lo|low)\b/i);
   const numbers = [...text.matchAll(new RegExp(`(?<![\\d.])${NUMBER}(?![\\d.]*\\d)`, "g"))].map(m => Number(m[1]));
 
-  if (numbers.length > 1) {
+  // Several numbers and one could be a low sugar: use that one, because help for a low cannot wait for a tidy message.
+  // When BP is mentioned too, only the number right after "sugar" counts.
+  const isLow = (n: number) => Number.isInteger(n) && n >= 20 && n < 70;
+  const named = [...text.matchAll(/\b(?:sugar|glucose|fasting|fbs|rbs|ppbs|pp)\b[^\d]{0,12}(\d+)(?![\d.]*\d)/gi)].map(m => Number(m[1]));
+  const low = numbers.length > 1 && saysSugar && findUnit(text) !== "mmol/L" ? (BP_WORD.test(text) ? named : numbers).find(isLow) : undefined;
+
+  if (low !== undefined) {
+    readings.push({ type: "sugar", value: low, unit: "mg/dL" }); others = true;
+  } else if (numbers.length > 1) {
     issues.push({ issue: "unlikely", text: numbers.join(", ") });
   } else if (numbers.length === 1) {
     const value = numbers[0];
     if (saysSugar) addSugar(value);
     else if (BP_WORD.test(text) && !readings.length) issues.push({ issue: "bottom-missing", top: value });
     else issues.push({ issue: "which-type", value });
-  } else if (word && /\b(sugar|glucose)\b/i.test(text) && /\b(HI|LO)\b/.test(text)) {
-    readings.push({ type: "sugar", value: /^h/i.test(word[0]) ? "HI" : "LO", food });
+  } else {
+    const word = meterWord(text);
+    if (word) readings.push({ type: "sugar", value: word, food });
   }
-  return { readings, issues };
+  return { readings, issues, ...(others ? { others } : {}) };
 
   function addBp(top: number, bottom: number, shown: string) {
     if (bpIsLikely(top, bottom)) readings.push({ type: "bp", top, bottom, ...(pulse ? { pulse } : {}) });

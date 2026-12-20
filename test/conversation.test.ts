@@ -86,7 +86,7 @@ test("START after STOP asks for consent again", () => {
 test("warning signs show 108 at any step, even before consent, and keep the reading", () => {
   assert.match(talk(["I have chest pain"]).last, /108/);
   const r = talk(["152/94 and chest pain"], agreed());
-  assert.match(r.last, /108/); assert.match(r.last, /152\/94/);
+  assert.match(r.last, /108/); assert.match(talk(["hello"], r.chat).last, /152\/94/);
   assert.match(talk(["stop", "chest pain"], agreed()).last, /108/);
 });
 test("an unclear message repeats the open question", () => {

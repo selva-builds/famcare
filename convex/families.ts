@@ -23,6 +23,26 @@ export const add = internalMutation({
   handler: async (ctx, family) => { await ctx.db.insert("families", family); return null; },
 });
 
+// Removes a family and everything about them. Run by us only:  npx convex run families:remove '{"childPageKey":"..."}'
+export const remove = internalAction({
+  args: { childPageKey: v.string() }, returns: v.null(),
+  handler: async (ctx, { childPageKey }) => { const keyHash = await scramble(childPageKey); while (await ctx.runMutation(internal.families.removeSome, { keyHash })); return null; },
+});
+export const removeSome = internalMutation({
+  args: { keyHash: v.string() }, returns: v.boolean(), // true when there is more to delete
+  handler: async (ctx, { keyHash }) => {
+    const family = await ctx.db.query("families").withIndex("by_key", q => q.eq("keyHash", keyHash)).unique();
+    if (!family) return false;
+    for (const table of ["chats", "readings", "notes"] as const) {
+      const rows = await ctx.db.query(table).withIndex("by_family", q => q.eq("family", family._id)).take(200);
+      for (const x of rows) await ctx.db.delete(table, x._id as never);
+      if (rows.length === 200) return true;
+    }
+    await ctx.db.delete("families", family._id);
+    return false;
+  },
+});
+
 // The child's page. `null` means the key is wrong.
 export const page = internalQuery({
   args: { keyHash: v.string(), now: v.number() },

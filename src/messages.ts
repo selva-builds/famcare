@@ -40,6 +40,9 @@ export const say = {
     ? { text: `I have ${reading}, taken on ${date}.\n\nIs this correct?`, buttons: ["Yes", "Wrong number", "Wrong date"] }
     : { text: `I have ${reading}.\n\nIs this correct, and taken just now?`, buttons: ["Yes", "Wrong number", "Taken earlier"] },
   whichType: (value: number): Out => ({ text: `Is ${value} your BP or your sugar?`, buttons: ["BP", "Sugar"] }),
+  whichTypeLow: (value: number): Out => ({ text: `Is ${value} your sugar or your BP?\n\nIf it is your sugar and you can swallow, take 3 teaspoons of sugar now. Do not wait for our reply.`, buttons: ["Sugar", "BP"] }),
+  whose: (parent: string): Out => ({ text: `Whose reading is this? We can save only ${parent}'s own readings here.`, buttons: ["Mine", "Someone else's"] }),
+  notTheirs: (): Out => ({ text: "Thank you for telling us. We have not saved it." }),
   bottomMissing: (top: number): Out => ({ text: `BP has two numbers. The top one is ${top}. What is the bottom number?` }),
   food: (): Out => ({ text: "Was this sugar reading before food or after food?", buttons: ["Before food", "After food", "Not sure"] }),
   unit: (): Out => ({ text: "Which of these does your sugar meter show next to the number?", buttons: ["mg/dL", "mmol/L", "Not sure"] }),
@@ -49,6 +52,7 @@ export const say = {
   when: (): Out => ({ text: "When was it taken? Tap Yesterday, or type the date, such as 12 Dec.", buttons: ["Today", "Yesterday"] }),
   whenUnclear: (): Out => ({ text: "I could not read that date. Please type it like this: 12 Dec." }),
   saved: (reading: string, date?: string): Out => ({ text: `Saved: ${reading}${date ? `, taken on ${date}` : ""}. Thank you.` }),
+  savedOld: (reading: string, date: string, low: boolean): Out => ({ text: `Saved: ${reading}, taken on ${date}. That was ${low ? "low" : "very high"}. Please tell your doctor about it today.\n\nPlease check again now and type the number. If you feel very unwell, call 108.` }),
   hba1cLater: (): Out => ({ text: "We cannot save HbA1c yet. Please keep the report. We will tell you when this is ready." }),
   photoLater: (): Out => ({ text: `We cannot read photos yet. Please type the numbers.\n\n${example}` }),
   medicine: (): Out => ({ text: "Please ask your doctor before you change any medicine. We cannot advise on medicines or doses.\n\nUntil you speak to them, follow your prescription. If you feel very unwell, call 108." }),
@@ -73,8 +77,13 @@ export const say = {
 
   // Warning signs, at any reading or none
   emergency: (): Out => ({
-    text: "If you have chest pain, trouble breathing, sudden weakness, trouble speaking, fainting or a sudden severe headache now: call 108 now. Do not wait for our reply.\n\nIf someone cannot wake or swallow, or is having fits, give nothing by mouth. Call 108.",
+    text: "Call 108 now. Tell them what is happening and where you are.\n\nDo not wait for our reply. If 108 does not connect, call 112.\n\nIf someone cannot wake or swallow, or is having fits, give nothing by mouth.",
+    buttons: ["I called 108", "I cannot call", "Sent by mistake"],
   }),
+  byMistake: (): Out => ({ text: "All right. If you get chest pain, trouble breathing, sudden weakness, or trouble speaking or seeing, call 108 at once." }),
+  anySigns: (): Out => ({ text: "Call 108 now if you have chest pain, trouble breathing, sudden weakness, or trouble speaking or seeing.\n\nDo you have any of these now?", buttons: ["Yes", "No"] }),
+  noSigns: (p: Profile): Out => ({ text: `Please call your doctor today and tell them how you feel.${p.diabetes === "no" ? "" : "\n\nIf you have a sugar meter, please check your sugar now and type the number."}` }),
+  distress: (): Out => ({ text: "I am sorry you are feeling this way. Please call Tele-MANAS now on 14416. It is free, day and night, and you can talk to a person.\n\nIf you might hurt yourself, call 108 or 112 now, and ask someone to sit with you." }),
   needHelp: (child: string): Out => ({ text: `Call 108 now if you are very weak, confused, or getting worse.\n\nPlease also call ${mid(child)}, or someone near you.`, buttons: ["I called 108", "I cannot call"] }),
   cannotCall: (child: string): Out => ({ text: `Please ask anyone near you to call 108 now. Call ${mid(child)} if you can.\n\nUnlock your door and sit down.` }),
   noted: (): Out => ({ text: "Thank you. Please keep your phone near you. If you get worse, call 108." }),
@@ -89,7 +98,7 @@ export const say = {
   veryHighSugar: (reading: string): Out => ({ text: `Go to hospital now if you have any of these:\n• Vomiting or stomach pain\n• Fast breathing\n• Confusion\n• You missed your insulin, if you take it\n\nCall 108 if you cannot travel. Your ${reading} is very high.\n\nDo any of these apply to you now?`, buttons: ["Yes", "No", "Wrong number"] }),
   veryHighSugarSign: (): Out => ({ text: "Go to hospital now. Take your meter and medicines with you.\n\nDo not go alone. If you cannot travel, call 108.", buttons: ["I am going", "I need help"] }),
   veryHighSugarNoSign: (reading: string): Out => ({ text: `Call your doctor today. Your ${reading} is very high.\n\nDo not change your insulin or tablets on your own.\n\nIf you start vomiting, breathing fast or feeling confused, go to hospital at once.` }),
-  lowSugar: (reading: string, again: boolean): Out => ({ text: `If you can swallow, take 3 teaspoons of sugar ${again ? "again " : ""}now. You can mix it in water.\n\nYour ${reading} is ${again ? "still " : ""}low. Please do this even if you feel fine, then sit down.\n\nIf someone cannot wake or swallow, or is having fits, give nothing by mouth. Call 108.`, buttons: ["I took sugar", "I need help", "Wrong number"] }),
+  lowSugar: (reading: string, again: boolean, others = false): Out => ({ text: `If you can swallow, take 3 teaspoons of sugar ${again ? "again " : ""}now. You can mix it in water.\n\nYour ${reading} is ${again ? "still " : ""}low. Please do this even if you feel fine, then sit down.\n\nIf someone cannot wake or swallow, or is having fits, give nothing by mouth. Call 108.${others ? "\n\nYou sent more than one number. Please send the others later." : ""}`, buttons: ["I took sugar", "I need help", "Wrong number"] }),
   lowSugarHospital: (reading: string): Out => ({ text: `Go to the nearest hospital or health centre now. Your ${reading} is still low after taking sugar.\n\nDo not go alone. If you cannot travel, call 108.`, buttons: ["I am going", "I need help"] }),
   tookSugar: (): Out => ({ text: "Thank you. Please stay sitting. We will ask you to check your sugar again in 15 minutes." }),
   recheck: (): Out => ({ text: "Please check your sugar again now, and type the number.\n\nFor example: sugar 92.", buttons: ["I cannot check", "I need help"] }),
@@ -102,6 +111,9 @@ export const say = {
 // What the child is told. In this build these appear on the child's page only. No WhatsApp alert is sent.
 export const tell = {
   unwell: (p: string) => `Call ${p} now. They told us they feel very unwell. Please make sure 108 has been called.`,
+  byMistake: (p: string) => `${p} says the message about feeling very unwell was sent by mistake. Please still check on them.`,
+  distress: (p: string) => `Call ${p} now and stay on the phone. They are having a very hard time and need someone with them.`,
+  old: (p: string, r: string, date: string) => `Help ${p} tell their doctor today. Their ${r} on ${date} needs attention. We asked them to check again now.`,
   cannotCall: (p: string) => `Call ${p} now. They told us they cannot call 108. Please call 108 for them and give their address.`,
   asked: (p: string) => `Call ${p} now. They asked for help.`,
   stillLow: (p: string, r: string) => `Call ${p} now. They need to go to a hospital or health centre. Their ${r} is still low after taking sugar.`,
@@ -114,6 +126,7 @@ export const tell = {
   sugarNoSign: (p: string, r: string) => `Call ${p} and help them speak to a doctor today. Their ${r} is very high. They say they have no warning signs.`,
   noReply: (p: string, r: string) => `Call ${p} now. They sent ${r} and have not replied to our message.`,
   noRecheck: (p: string) => `Call ${p} now. Their sugar was low, and they have not sent a new reading.`,
+  undelivered: (p: string) => `Our last message may not have reached ${p}. Please call them.`,
   wrongNumber: (p: string) => `${p} says the last number was wrong. We have asked for the correct one.`,
   week: (p: string, r: string) => `Help ${p} see a doctor this week. Their ${r} is high.`,
   tomorrow: (p: string, r: string) => `Call ${p} today and help them see a doctor today or tomorrow. Their ${r} has a very high bottom number.`,

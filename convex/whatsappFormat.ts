@@ -9,7 +9,7 @@ export function fingerprint(text: string): string {
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619) >>> 0;
   return h.toString(36);
 }
-const ALWAYS = /^(I need help|I cannot call|I called 108|I called doctor|I am going)$/;
+const ALWAYS = /^(Sent by mistake|I need help|I cannot call|I called 108|I called doctor|I am going)$/;
 // A tap on an older question becomes an empty message, which makes the chat ask its current question again.
 // Asking for help always counts, whichever message it came from.
 export const readTap = (text: string, tapOf: string | undefined, open: string | undefined) => (tapOf === undefined || tapOf === open || ALWAYS.test(text) ? text : "");

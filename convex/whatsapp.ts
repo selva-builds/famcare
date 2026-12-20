@@ -3,7 +3,7 @@ import { env, internalAction, internalMutation, type MutationCtx } from "./_gene
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { handle, newChat, onTimer, type Chat, type Result } from "../src/conversation.ts";
-import { say, type Out } from "../src/messages.ts";
+import { say, tell, type Out } from "../src/messages.ts";
 import { mayTakeReadings, RULES_VERSION } from "../src/rules.ts";
 import { openAfter, readTap, toWhatsApp } from "./whatsappFormat";
 
@@ -78,19 +78,48 @@ export const eraseMore = internalMutation({
 export const send = internalAction({
   args: { to: v.string(), replies: v.array(out) },
   returns: v.null(),
-  handler: async (_ctx, { to, replies }) => {
+  handler: async (ctx, { to, replies }) => {
     if (!env.WHATSAPP_TOKEN || !env.WHATSAPP_NUMBER_ID) { console.error("WhatsApp is not set up: the token or number ID is missing"); return null; }
+    let missed = false;
     for (const reply of replies) { // one at a time, so they arrive in order
+      const error = await deliver(to, reply);
+      if (error === undefined) continue;
+      missed = true;
+      console.error(`WhatsApp did not accept a reply: ${error}${error.endsWith("code 190") ? " (the access token has expired or is wrong)" : ""}`);
+    }
+    if (missed) await ctx.runMutation(internal.whatsapp.undelivered, { phone: to });
+    return null;
+  },
+});
+
+// Tries up to 3 times when the problem may pass. Returns what went wrong, or undefined when WhatsApp accepted it.
+// "Accepted" does not mean the parent has received or read it.
+async function deliver(to: string, reply: Out): Promise<string | undefined> {
+  let problem = "";
+  for (const wait of [0, 1000, 4000]) {
+    if (wait) await new Promise(r => setTimeout(r, wait));
+    try {
       const res = await fetch(`https://graph.facebook.com/v26.0/${env.WHATSAPP_NUMBER_ID}/messages`, {
         method: "POST", headers: { Authorization: `Bearer ${env.WHATSAPP_TOKEN}`, "Content-Type": "application/json" },
         body: JSON.stringify(toWhatsApp(to, reply)),
       });
-      if (!res.ok) {
-        const code = (await res.json().catch(() => null))?.error?.code;
-        console.error(`WhatsApp did not accept a reply: status ${res.status}, code ${code}${code === 190 ? " (the access token has expired or is wrong)" : ""}`);
-        return null;
-      }
-    }
+      if (res.ok) return undefined;
+      problem = `status ${res.status}, code ${(await res.json().catch(() => null))?.error?.code}`;
+      if (res.status !== 429 && res.status < 500) return problem; // trying again would not help
+    } catch { problem = "no connection"; }
+  }
+  return problem;
+}
+
+// Tells the child's page that a message may not have arrived, at most once an hour.
+export const undelivered = internalMutation({
+  args: { phone: v.string() }, returns: v.null(),
+  handler: async (ctx, { phone }) => {
+    const row = await ctx.db.query("chats").withIndex("by_phone", q => q.eq("phone", phone)).first();
+    const chat = row && (JSON.parse(row.state) as Chat);
+    if (!row || !chat || ["new", "agree-save", "agree-share", "stopped"].includes(chat.step.at)) return null;
+    const text = tell.undelivered(chat.parent), recent = await ctx.db.query("notes").withIndex("by_family", q => q.eq("family", row.family).gt("_creationTime", Date.now() - 3_600_000)).take(50);
+    if (!recent.some(n => n.text === text)) await ctx.db.insert("notes", { family: row.family, level: "today", text, rulesVersion: RULES_VERSION, confirmed: false, at: new Date().toISOString() });
     return null;
   },
 });
