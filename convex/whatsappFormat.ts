@@ -56,6 +56,14 @@ export function failedDeliveries(body: any): number[] {
     .filter(s => s?.status === "failed").flatMap(s => list(s.errors)).map(e => Number(e?.code));
 }
 
+// What kind of delivery this was, for our log. Never the words, names or phone numbers inside it.
+export function shapeOf(body: any, numberId: string | undefined): string {
+  return list(body?.entry).flatMap(e => list(e?.changes)).map(c => {
+    const v = c?.value, word = (x: unknown) => String(x ?? "none").replace(/[^a-z_]/gi, "").slice(0, 40);
+    return `${word(c?.field)}: our number ${v?.metadata?.phone_number_id === numberId ? "yes" : "no"}, messages [${list(v?.messages).map(m => word(m?.type))}], receipts [${list(v?.statuses).map(s => word(s?.status))}]`;
+  }).join("; ") || "empty";
+}
+
 export function toWhatsApp(to: string, out: Out) {
   const base = { messaging_product: "whatsapp", recipient_type: "individual", to };
   if (!out.buttons) return { ...base, type: "text", text: { body: out.text, preview_url: false } };

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
-import { failedDeliveries, fingerprint, openAfter, readMessages, readTap, signedByMeta, toWhatsApp } from "../convex/whatsappFormat.ts";
+import { failedDeliveries, fingerprint, openAfter, readMessages, readTap, shapeOf, signedByMeta, toWhatsApp } from "../convex/whatsappFormat.ts";
 import { say } from "../src/messages.ts";
 import { codeIn, newCode, newKey, scramble } from "../convex/secrets.ts";
 
@@ -45,4 +45,8 @@ test("invitation codes and private keys", async () => {
   const c = newCode(); assert.match(c, /^[A-HJ-NP-Z2-9]{8}$/); assert.equal(codeIn(`Hello FamCare, my invitation code is ${c}`), c); assert.equal(codeIn(`code: ${c.toLowerCase()}`), c);
   for (const t of ["Hi", "BP 128/78", "my code is ABC", "code is IIIIIIII"]) assert.equal(codeIn(t), undefined, t);
   assert.match(newKey(), /^[0-9a-f]{64}$/); assert.notEqual(newKey(), newKey()); assert.notEqual(await scramble(c), c);
+});
+test("the log says what kind of delivery came, never what was in it", () => {
+  const body = { entry: [{ changes: [{ field: "messages", value: { metadata: { phone_number_id: "1" }, contacts: [{ profile: { name: "Asha" } }], messages: [{ type: "text", from: "919999999999", text: { body: "BP 128/78" } }], statuses: [{ status: "delivered", recipient_id: "919999999999" }] } }] }] };
+  assert.equal(shapeOf(body, "1"), "messages: our number yes, messages [text], receipts [delivered]"); assert.match(shapeOf(body, "2"), /our number no/); assert.equal(shapeOf(null, "1"), "empty");
 });

@@ -3,7 +3,7 @@ import { env, httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { checkDetails } from "./details";
 import { codeIn, scramble } from "./secrets";
-import { failedDeliveries, readMessages, signedByMeta } from "./whatsappFormat";
+import { failedDeliveries, shapeOf, readMessages, signedByMeta } from "./whatsappFormat";
 
 // Nothing is allowed until SITE_ORIGIN is set, so a new copy starts closed.
 const allowed = (origin: string | null) => origin !== null && (env.SITE_ORIGIN ?? "").split(",").includes(origin);
@@ -61,9 +61,10 @@ http.route({
   path: "/whatsapp", method: "POST",
   handler: httpAction(async (ctx, request) => {
     const text = await request.text();
-    if (!(await signedByMeta(text, request.headers.get("X-Hub-Signature-256"), env.WHATSAPP_APP_SECRET))) return new Response(null, { status: 403 });
+    if (!(await signedByMeta(text, request.headers.get("X-Hub-Signature-256"), env.WHATSAPP_APP_SECRET))) { console.warn("WhatsApp delivery refused: the signature does not match"); return new Response(null, { status: 403 }); }
     let body: unknown = null;
     try { body = JSON.parse(text); } catch { return new Response(null, { status: 400 }); }
+    console.log(`WhatsApp delivery: ${shapeOf(body, env.WHATSAPP_NUMBER_ID)}`);
     for (const code of failedDeliveries(body)) console.error(`WhatsApp could not deliver a reply: code ${code}`);
     for (const message of readMessages(body, env.WHATSAPP_NUMBER_ID)) {
       const code = codeIn(message.text);
