@@ -5,12 +5,14 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { handle, newChat, onTimer, type Chat, type Result } from "../src/conversation.ts";
 import { say, tell, type Out } from "../src/messages.ts";
 import { mayTakeReadings, RULES_VERSION } from "../src/rules.ts";
+import { callTelegram } from "./telegram";
+import { isTelegram, toTelegram } from "./telegramFormat";
 import { openAfter, readTap, toWhatsApp } from "./whatsappFormat";
 
 const DAY = 86_400_000;
 const out = v.object({ text: v.string(), buttons: v.optional(v.array(v.string())) });
 
-// One message in: work out the reply, save what the parent confirmed, then send the replies.
+// One message in, from WhatsApp or Telegram ("from" starts with "tg:"): work out the reply, save what the parent confirmed, then send the replies.
 export const receive = internalMutation({
   args: { id: v.string(), from: v.string(), text: v.string(), hasPhoto: v.boolean(), sentAt: v.number(), tapOf: v.optional(v.string()), codeHash: v.optional(v.string()) },
   returns: v.null(),
@@ -79,13 +81,14 @@ export const send = internalAction({
   args: { to: v.string(), replies: v.array(out) },
   returns: v.null(),
   handler: async (ctx, { to, replies }) => {
-    if (!env.WHATSAPP_TOKEN || !env.WHATSAPP_NUMBER_ID) { console.error("WhatsApp is not set up: the token or number ID is missing"); return null; }
+    const app = isTelegram(to) ? "Telegram" : "WhatsApp";
+    if (isTelegram(to) ? !env.TELEGRAM_TOKEN : !env.WHATSAPP_TOKEN || !env.WHATSAPP_NUMBER_ID) { console.error(`${app} is not set up: a token or number ID is missing`); return null; }
     let missed = false;
     for (const reply of replies) { // one at a time, so they arrive in order
       const error = await deliver(to, reply);
       if (error === undefined) continue;
       missed = true;
-      console.error(`WhatsApp did not accept a reply: ${error}${error.endsWith("code 190") ? " (the access token has expired or is wrong)" : ""}`);
+      console.error(`${app} did not accept a reply: ${error}${error.endsWith("code 190") ? " (the access token has expired or is wrong)" : ""}`);
     }
     if (missed) await ctx.runMutation(internal.whatsapp.undelivered, { phone: to });
     return null;
@@ -99,12 +102,12 @@ async function deliver(to: string, reply: Out): Promise<string | undefined> {
   for (const wait of [0, 1000, 4000]) {
     if (wait) await new Promise(r => setTimeout(r, wait));
     try {
-      const res = await fetch(`https://graph.facebook.com/v26.0/${env.WHATSAPP_NUMBER_ID}/messages`, {
+      const res = isTelegram(to) ? await callTelegram("sendMessage", toTelegram(to, reply)) : await fetch(`https://graph.facebook.com/v26.0/${env.WHATSAPP_NUMBER_ID}/messages`, {
         method: "POST", headers: { Authorization: `Bearer ${env.WHATSAPP_TOKEN}`, "Content-Type": "application/json" },
         body: JSON.stringify(toWhatsApp(to, reply)),
       });
       if (res.ok) return undefined;
-      problem = `status ${res.status}, code ${(await res.json().catch(() => null))?.error?.code}`;
+      problem = `status ${res.status}, code ${await res.json().then(e => e?.error?.code ?? e?.error_code, () => undefined)}`;
       if (res.status !== 429 && res.status < 500) return problem; // trying again would not help
     } catch { problem = "no connection"; }
   }

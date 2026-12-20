@@ -3,6 +3,8 @@ import { env, httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { checkDetails } from "./details";
 import { codeIn, scramble } from "./secrets";
+import { callTelegram } from "./telegram";
+import { fromTelegram, readUpdate } from "./telegramFormat";
 import { failedDeliveries, shapeOf, readMessages, signedByMeta } from "./whatsappFormat";
 
 // Nothing is allowed until SITE_ORIGIN is set, so a new copy starts closed.
@@ -70,6 +72,21 @@ http.route({
       const code = codeIn(message.text);
       await ctx.runMutation(internal.whatsapp.receive, { ...message, ...(code ? { codeHash: await scramble(code) } : {}) });
     }
+    return new Response(null, { status: 200 });
+  }),
+});
+
+http.route({
+  path: "/telegram", method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    if (!(await fromTelegram(request.headers.get("X-Telegram-Bot-Api-Secret-Token"), env.TELEGRAM_TOKEN))) return new Response(null, { status: 403 });
+    let body: unknown = null;
+    try { body = JSON.parse(await request.text()); } catch { return new Response(null, { status: 400 }); }
+    const update = readUpdate(body);
+    if (!update) return new Response(null, { status: 200 });
+    const { tapId, ...message } = update, code = codeIn(message.text);
+    await ctx.runMutation(internal.whatsapp.receive, { ...message, ...(code ? { codeHash: await scramble(code) } : {}) });
+    if (tapId) try { await callTelegram("answerCallbackQuery", { callback_query_id: tapId }); } catch { /* only stops the button's loading sign */ }
     return new Response(null, { status: 200 });
   }),
 });

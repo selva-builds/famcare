@@ -12,6 +12,8 @@ import type * as details from "../details.js";
 import type * as families from "../families.js";
 import type * as http from "../http.js";
 import type * as secrets from "../secrets.js";
+import type * as telegram from "../telegram.js";
+import type * as telegramFormat from "../telegramFormat.js";
 import type * as waitlist from "../waitlist.js";
 import type * as whatsapp from "../whatsapp.js";
 import type * as whatsappFormat from "../whatsappFormat.js";
@@ -27,6 +29,8 @@ declare const fullApi: ApiFromModules<{
   families: typeof families;
   http: typeof http;
   secrets: typeof secrets;
+  telegram: typeof telegram;
+  telegramFormat: typeof telegramFormat;
   waitlist: typeof waitlist;
   whatsapp: typeof whatsapp;
   whatsappFormat: typeof whatsappFormat;

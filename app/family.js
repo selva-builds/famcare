@@ -35,8 +35,8 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!res.ok) throw 0;
       const text = await res.text(); if (text === last) return; last = text;
       const v = JSON.parse(text), p = esc(v.parent);
-      if (v.view === "consent") gate("clock", `Waiting for ${p} to agree`, `${p} needs to agree to two things on WhatsApp: saving their readings, and sharing them with you. Until then, there is nothing to show here.`);
-      else if (v.view === "stopped") gate("stop", `${p} is not sharing readings`, `FamCare is not saving or sharing anything new, and no readings are shown here. This is their choice. They can start again by typing START on WhatsApp.`);
+      if (v.view === "consent") gate("clock", `Waiting for ${p} to agree`, `${p} needs to agree to two things in their FamCare chat: saving their readings, and sharing them with you. Until then, there is nothing to show here.`);
+      else if (v.view === "stopped") gate("stop", `${p} is not sharing readings`, `FamCare is not saving or sharing anything new, and no readings are shown here. This is their choice. They can start again by typing START in their FamCare chat.`);
       else if (v.view === "first") { const sent = v.notes.some(n => !n.confirmed && n.level !== "info"); gate("clock", sent ? `No confirmed reading from ${p} yet` : `Waiting for ${p}’s first reading`, `${sent ? "" : `${p} has agreed. `}The first reading will appear here after they send it and confirm the number. An empty page does not tell you how they are, so call them if you’re wondering.`); root.insertAdjacentHTML("afterbegin", draft + notes(v)); }
       else page(v);
     } catch { last = ""; gate("offline", "We can’t load the readings", "This is a connection problem. It tells you nothing about your parent’s health. If you’re worried, call them now.", `<button type="button" class="btn" id="again">Try again</button>`); UI.$("#again").onclick = load; }
