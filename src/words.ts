@@ -23,6 +23,16 @@ export function signsIn(text: string): "hard" | "soft" | undefined {
 export const DISTRESS = /\b(suicid\w*|kill (my ?self)|want to die|end my life|don'?t want to live|harm my ?self)\b/i;
 export const TOOK_SUGAR = /^(yes,? )?(i )?(have |just )*(took|taken|had|ate|drank)( it| (some |the |3 |three )*(teaspoons? (of )?)?(sugar|glucose|sweets?|juice)( now| water)?)?[.! ]*$|^done[.! ]*$/i;
 
+// "I am doing well", "my readings are normal". The whole message must say so: "fine but dizzy" or "not fine" never counts.
+const WELL = "(very |quite |really |all |perfectly |absolutely )*(well|fine|good|ok|okay|normal|great|alright|all right)";
+const FINE = new RegExp(`^((i am|i'm|im|i feel|my (bp|sugar|health|readings?|numbers?) (is|are)|everything( is|'s)?|it is|it's|all|we are) )?(also )?(doing |feeling |keeping )?${WELL}( now| today| only| thanks| thank you)*$`, "i");
+const WARM = /^([\u{1F44D}\u{1F64F}\u{1F60A}\u{1F642}\u{2764}\u{FE0F}\u{1F3FB}-\u{1F3FF}]+|(thanks?|thank you)( so much| very much)?)$/u;
+const FILLER = /^(yes|no|hi|hello|thanks|thank you|ok|okay)$/i;
+export function saysFine(text: string): boolean {
+  const parts = text.split(/[.,!;\n]+|\band\b/i).map(s => plain(s)).filter(Boolean);
+  return parts.some(s => FINE.test(s) || WARM.test(s)) && parts.every(s => FINE.test(s) || WARM.test(s) || FILLER.test(s));
+}
+
 const THEIRS = /\b(husband|wife|brother|sister|neighbou?r|friend|uncle|aunt\w*|son|daughter|mom|mum|mother|dad|father)\b(?:'?s)?/i;
 // Names someone other than this parent. "Mom BP 130/80" is fine when the parent is Mom, or when we cannot tell.
 export function someoneElse(text: string, parent: string): boolean {

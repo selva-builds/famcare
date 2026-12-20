@@ -73,3 +73,15 @@ test("another person's reading is not saved as the parent's", () => {
   assert.equal(after("husband sugar 62").at, "urgent", "help first");
 });
 test("the visit question names the weekday", () => { assert.match(after("visit 28 Dec").last, /[A-Z][a-z]+day, 28 Dec/); });
+test("a parent who says they are well is not told to call 108", () => {
+  for (const t of ["I am doing well", "I'm fine", "My readings are normal", "my readings are normal and I am doing well", "all good", "feeling good", "I’m good, thanks", "👍", "Yes, I am fine."]) {
+    const r = after(t); assert.doesNotMatch(r.last, /108|unwell|not understand/, t); assert.equal(r.at, "ready", t);
+    const v = after("BP 128/78", "Yes", t); assert.match(v.last, /next doctor visit/, t); assert.doesNotMatch(v.last, /could not read/, t);
+  }
+});
+test("anything less than plainly well still gets help", () => {
+  for (const t of ["I am not fine", "not feeling good", "fine but dizzy", "I was fine yesterday", "I am well but my heart feels strange", "not well", "good night tablets finished", "I am fine, my leg is swollen"]) assert.match(after(t).last, /108|doctor/, t);
+  for (const t of ["fine but chest pain", "good, cannot breathe"]) assert.match(after(t).last, /^Call 108 now/, t);
+  assert.match(after("HELP").last, /^If you feel very unwell, call 108 now/);
+  assert.match(after("BP 128/78", "Yes", "I feel dizzy").last, /Do you have any of these now/, "feeling ill is never mistaken for a visit date");
+});

@@ -5,7 +5,7 @@
 import { bpIsLikely, describe, findFood, findUnit, parseReadings, sugarIsLikely, type Reading, type Sugar } from "./readings.ts";
 import { mid, say, tell, type Out } from "./messages.ts";
 import { isNo, isYes, nextQuestion, question, type Profile } from "./profile.ts";
-import { DISTRESS, MEDICINE, plain, signsIn, someoneElse, TOOK_SUGAR } from "./words.ts";
+import { DISTRESS, MEDICINE, plain, saysFine, signsIn, someoneElse, TOOK_SUGAR } from "./words.ts";
 import { lowDays, routine, urgentKind, type Past, type RuleId, type UrgentKind } from "./rules.ts";
 
 type Step =
@@ -192,7 +192,8 @@ export function handle(before: Chat, msg: Incoming): Result {
     if (isNo(text) || /not booked|no date|skip|not yet|don'?t know/i.test(text)) return done({ at: "ready" }, [say.visitNone()]);
     const date = parseComingDate(text, now);
     if (date) return done({ at: "visit-check", date }, [say.visitCheck(longDate(date, now))]);
-    if (!parseReadings(text).readings.length) return done(step, [say.visitUnclear()]);
+    if (saysFine(text)) return done(step, [say.visit()]);
+    if (!soft && !MEDICINE.test(text) && !parseReadings(text).readings.length) return done(step, [say.visitUnclear()]);
   }
   if (step.at === "visit-check") {
     if (isYes(text)) { chat.visit = step.date; return done({ at: "ready" }, [say.visitSaved(niceDate(step.date, now), chat.child)]); }
@@ -378,7 +379,8 @@ export function handle(before: Chat, msg: Incoming): Result {
     if (step.at === "paused" && chat.queue.length) return ask(chat.queue);
     if (step.at === "paused" && (nextQuestion(chat.profile) || !chat.welcomed)) return idle([]);
     if (isYes(t) || isNo(t) || /^(thanks?|thank you|hi|hello|good (morning|evening|night))\b/i.test(t)) return done({ at: "ready" }, [say.thanks()]);
-    return done({ at: "ready" }, [say.help(chat.profile)]);
+    if (saysFine(t)) return done({ at: "ready" }, [say.fine()]);
+    return done({ at: "ready" }, [say.unclear(chat.profile)]);
   }
 }
 
