@@ -8,9 +8,11 @@
  * @module
  */
 
+import type * as crons from "../crons.js";
 import type * as details from "../details.js";
 import type * as families from "../families.js";
 import type * as http from "../http.js";
+import type * as reminders from "../reminders.js";
 import type * as secrets from "../secrets.js";
 import type * as telegram from "../telegram.js";
 import type * as telegramFormat from "../telegramFormat.js";
@@ -25,9 +27,11 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  crons: typeof crons;
   details: typeof details;
   families: typeof families;
   http: typeof http;
+  reminders: typeof reminders;
   secrets: typeof secrets;
   telegram: typeof telegram;
   telegramFormat: typeof telegramFormat;

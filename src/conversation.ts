@@ -26,6 +26,7 @@ export type Chat = {
   parent: string; child: string; step: Step; queue: Pending[]; profile: Profile; told?: Told; toldChecked?: boolean;
   lastAt?: string; welcomed?: boolean; visit?: string; visitAsked?: boolean; visitAdvisedOn?: string;
   low?: { at: string; round: number };
+  reminders?: "off"; remindedOn?: string; readingRemindedOn?: string; visitReminded?: string;
 };
 export type Incoming = { text?: string; hasPhoto?: boolean; now: Date; past?: Past[] };
 export type Saved = { reading: Reading; takenOn: string; takenAt?: string; savedAt: string; source: "typed"; takenJustNow: boolean };
@@ -143,6 +144,8 @@ export function handle(before: Chat, msg: Incoming): Result {
   if (msg.hasPhoto) return done(step, [say.photoLater()]);
 
   // ---------- words and buttons that work at any point ----------
+  if (/^(no|stop|turn off) reminders?[.! ]*$/i.test(text)) { chat.reminders = "off"; return done(step, [say.remindersOff()]); }
+  if (/^(reminders? on|start reminders?|turn on reminders?)[.! ]*$/i.test(text)) { chat.reminders = undefined; return done(step, [say.remindersOn()]); }
   if (/^(help|menu|\?)[.! ]*$/i.test(text)) return done(step.at === "setup" || step.at === "told" ? { at: "paused" } : step, [say.help(chat.profile)]);
   const visitWord = text.match(/^(?:my )?(?:next )?(?:doctor'?s? )?visit\b(?: is)?(?: on)?\s*(.*)$/i);
   if (visitWord && step.at !== "urgent") {
