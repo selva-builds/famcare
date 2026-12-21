@@ -6,7 +6,8 @@ import { handle, newChat, onTimer, type Chat, type Result } from "../src/convers
 import { say, tell, type Out } from "../src/messages.ts";
 import { mayTakeReadings, RULES_VERSION } from "../src/rules.ts";
 import { DISTRESS, signsIn } from "../src/words.ts";
-import { meterText, type PhotoRead } from "../src/photo.ts";
+import { meterText, reportFrom, type PhotoRead } from "../src/photo.ts";
+import { indiaDate } from "../src/conversation.ts";
 import { callTelegram } from "./telegram";
 import { isTelegram, toTelegram } from "./telegramFormat";
 import { openAfter, readTap, toWhatsApp } from "./whatsappFormat";
@@ -71,7 +72,8 @@ export const photoDone = internalMutation({
     if (!row) return null;
     const chat = JSON.parse(row.state) as Chat;
     if (!sharing(chat)) return null; // they stopped while we were reading
-    const text = read ? meterText(read as PhotoRead, caption) : undefined;
+    const text = read ? meterText(read as PhotoRead, caption) : undefined, report = read ? reportFrom(read as PhotoRead, indiaDate(new Date())) : undefined;
+    if (report) { await keep(ctx, row, handle(chat, { report, now: new Date() }), new Date()); return null; }
     if (!text) { await ctx.scheduler.runAfter(0, internal.whatsapp.send, { to: row.phone, replies: [say.photoUnclear()] }); return null; }
     const past = await ctx.db.query("readings").withIndex("by_family", q => q.eq("family", row.family)).order("desc").take(300), now = new Date(sentAt);
     const r = handle(chat, { text, fromPhoto: true, now, past });
@@ -85,6 +87,7 @@ async function keep(ctx: MutationCtx, row: Doc<"chats">, r: Result, now: Date) {
   if (r.erase) await erase(ctx, family);
   await ctx.db.patch("chats", row._id, { state: JSON.stringify(r.chat), open: openAfter(r.replies, was === r.chat.step.at ? row.open : undefined) });
   for (const s of r.save) await ctx.db.insert("readings", { family, ...s });
+  for (const rep of r.reports ?? []) await ctx.db.insert("reports", { family, ...rep, savedAt: now.toISOString() });
   for (const n of r.notes) await ctx.db.insert("notes", { family, ...n, rulesVersion: RULES_VERSION, at: now.toISOString() });
   for (const t of r.timers) await ctx.scheduler.runAfter(t.minutes * 60_000, internal.whatsapp.timer, { chat: row._id, kind: t.kind, since: t.since });
   if (r.replies.length) await ctx.scheduler.runAfter(0, internal.whatsapp.send, { to: row.phone, replies: r.replies });
@@ -93,7 +96,7 @@ async function keep(ctx: MutationCtx, row: Doc<"chats">, r: Result, now: Date) {
 // Deletes readings and notes in batches. Only what exists now goes: anything saved after a new START stays.
 async function erase(ctx: MutationCtx, family: Id<"families">, before = Date.now()) {
   let full = false;
-  for (const table of ["readings", "notes"] as const) {
+  for (const table of ["readings", "notes", "reports"] as const) {
     const rows = await ctx.db.query(table).withIndex("by_family", q => q.eq("family", family).lte("_creationTime", before)).take(200);
     for (const x of rows) await ctx.db.delete(table, x._id as never);
     full ||= rows.length === 200;

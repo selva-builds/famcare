@@ -18,6 +18,8 @@ const STORIES = {
   low: [...setup, "sugar 62"], lowDone: [...setup, "sugar 62", "I took sugar", "Yes", 15, ...tap("sugar 96")],
   high: [...setup, "BP 186/112"], pain: [...setup, "I have chest pain"], stop: [...setup, ...tap("BP 126/78"), "Not booked yet", "STOP"],
 };
+// A made-up report date, some days before the pretend "now".
+const UI_DATE = (t, days) => new Date(t + days * 86_400_000 + 19_800_000).toISOString().slice(0, 10);
 const fresh = (days, told) => new Practice("Meena", "Arun", Date.now() - days * 86_400_000, told);
 // Arun said when inviting: hypertension yes, diabetes no. Meena checks it in one step.
 const TOLD = { told: { bp: "yes", diabetes: "no" } };
@@ -29,13 +31,14 @@ createServer(async (req, res) => {
   const path = new URL(req.url, "http://x").pathname;
   try {
     if (path === "/api/state") return json(res, state());
-    if (path === "/api/family") return json(res, childView(p.chat, p.saved, p.notes, new Date(p.t)));
+    if (path === "/api/family") return json(res, childView(p.chat, p.saved, p.notes, new Date(p.t), p.reports));
     if (path.startsWith("/api/") && req.method === "POST") {
       if (req.headers["content-type"] !== "application/json") return json(res, {}, 415); // other websites cannot send this type here
       let text = ""; for await (const part of req) { text += part; if (text.length > 4000) return json(res, {}, 413); }
       const body = JSON.parse(text || "{}");
       if (path === "/api/say") p.say(String(body.text ?? "").slice(0, 500));
       else if (path === "/api/wait") p.wait(Math.min(Math.max(Number(body.minutes) || 0, 0), 60 * DAY));
+      else if (path === "/api/report") p.report({ date: UI_DATE(p.t, -9), tests: [{ test: "hba1c", value: 7.2, unit: "%", low: 4, high: 5.6, range: "4.0 - 5.6", outside: true }, { test: "fasting", value: 96, unit: "mg/dL", low: 70, high: 100, range: "70 - 100", outside: false }] });
       else if (path === "/api/story") { const s = STORIES[body.name]; p = fresh(s ? s.filter(x => typeof x === "number").reduce((a, b) => a + b, 0) / DAY : 0, TOLD[body.name]); for (const x of s ?? ["Hi"]) typeof x === "number" ? p.wait(x) : p.say(x); }
       else return json(res, {}, 404);
       return json(res, state());

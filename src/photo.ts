@@ -45,3 +45,20 @@ export function meterText(r: PhotoRead, caption = ""): string | undefined {
   if (r.kind === "sugar_meter" && r.sugar_value !== null && r.sugar_unit) return `sugar ${r.sugar_value} ${r.sugar_unit}${extra}`;
   return undefined;
 }
+
+// A blood test report, as the parent confirmed it. "outside" is worked out by fixed code from the lab's own printed range.
+export type ReportTest = { test: Test["test"]; value: number; unit: string; low?: number; high?: number; range: string; outside: boolean };
+export type Report = { date: string; tests: ReportTest[] };
+export const TEST_NAMES: Record<Test["test"], string> = { hba1c: "HbA1c", fasting: "Fasting sugar", after_food: "Sugar after food", random: "Random sugar" };
+
+// undefined: not clear enough, no date, a date in the future, or none of the tests we look for.
+export function reportFrom(r: PhotoRead, today: string): Report | undefined {
+  if (r.kind !== "lab_report" || !r.clear || !r.report_date || !/^\d{4}-\d{2}-\d{2}$/.test(r.report_date) || r.report_date > today) return undefined;
+  const tests = r.tests.filter(t => Number.isFinite(t.value) && t.value > 0).slice(0, 6).map(t => {
+    const low = t.range_low ?? undefined, high = t.range_high ?? undefined;
+    return { test: t.test, value: t.value, unit: t.unit.slice(0, 12), ...(low === undefined ? {} : { low }), ...(high === undefined ? {} : { high }), range: t.range_text.slice(0, 40),
+      outside: (low !== undefined && t.value < low) || (high !== undefined && t.value > high) };
+  });
+  return tests.length ? { date: r.report_date, tests } : undefined;
+}
+export const showTest = (t: ReportTest) => `${TEST_NAMES[t.test]}: ${t.value}${t.unit === "%" ? "%" : ` ${t.unit}`}`;

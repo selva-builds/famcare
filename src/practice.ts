@@ -2,16 +2,19 @@
 import { handle, newChat, onTimer, type Chat, type Note, type Result, type Saved, type Timer } from "./conversation.ts";
 import type { Out } from "./messages.ts";
 import type { Told } from "./profile.ts";
+import type { Report } from "./photo.ts";
 
 export type Line = { from: "parent" | "famcare"; text: string; buttons?: string[]; at: string };
 export class Practice {
-  chat: Chat; t: number; saved: Saved[] = []; notes: (Note & { at: string })[] = []; timers: (Timer & { due: number })[] = []; lines: Line[] = [];
+  chat: Chat; t: number; saved: Saved[] = []; notes: (Note & { at: string })[] = []; timers: (Timer & { due: number })[] = []; lines: Line[] = []; reports: Report[] = [];
   last = ""; buttons: string[] = []; erased = false;
   constructor(parent = "Meena", child = "Arun", start = Date.parse("2026-12-19T04:00:00Z"), told?: Told) { this.chat = newChat(parent, child, told); this.t = start; }
   private use(r: Result) {
     const at = new Date(this.t).toISOString();
     this.chat = JSON.parse(JSON.stringify(r.chat)); // as it would be after a trip through the database
     if (r.erase) { this.erased = true; this.saved = []; this.notes = []; }
+    if (r.erase) this.reports = [];
+    this.reports.push(...(r.reports ?? []));
     this.saved.push(...r.save); this.notes.push(...r.notes.map(n => ({ ...n, at }))); this.timers.push(...r.timers.map(x => ({ ...x, due: this.t + x.minutes * 60_000 })));
     this.lines.push(...r.replies.map((o: Out) => ({ from: "famcare" as const, ...o, at })));
     this.last = r.replies.map(o => o.text).join("\n---\n"); this.buttons = r.replies.at(-1)?.buttons ?? [];
@@ -23,6 +26,8 @@ export class Practice {
     }
     return this;
   }
+  // A report the AI read from a photo arrives.
+  report(report: Report) { this.lines.push({ from: "parent", text: "(photo of a report)", at: new Date(this.t).toISOString() }); this.use(handle(this.chat, { report, now: new Date(this.t) })); return this; }
   wait(minutes: number) {
     const end = this.t + minutes * 60_000;
     for (;;) {

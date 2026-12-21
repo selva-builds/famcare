@@ -7,6 +7,7 @@ import { mid, say, tell, type Out } from "./messages.ts";
 import { isNo, isYes, nextQuestion, question, type Profile, type Told } from "./profile.ts";
 import { DISTRESS, MEDICINE, plain, saysFine, signsIn, someoneElse, TOOK_SUGAR } from "./words.ts";
 import { lowDays, routine, urgentKind, type Past, type RuleId, type UrgentKind } from "./rules.ts";
+import type { Report } from "./photo.ts";
 
 type Step =
   | { at: "new" } | { at: "agree-save" } | { at: "agree-share" } | { at: "stopped"; erase?: boolean }
@@ -18,7 +19,8 @@ type Step =
   | { at: "retype"; since?: string; was?: string }
   | { at: "urgent"; kind: UrgentKind; since: string; again?: boolean }
   | { at: "recheck"; since: string } | { at: "unwell" }
-  | { at: "visit" } | { at: "visit-check"; date: string };
+  | { at: "visit" } | { at: "visit-check"; date: string }
+  | { at: "report"; report: Report };
 
 // A reading waiting for "yes". `sentAt` is when the parent sent it. `takenOn` is set only when it is from an earlier time.
 export type Pending = { reading: Reading; sentAt: string; takenOn?: string; helped?: boolean; whose?: boolean; others?: boolean; photo?: boolean };
@@ -26,14 +28,15 @@ export type Chat = {
   parent: string; child: string; step: Step; queue: Pending[]; profile: Profile; told?: Told; toldChecked?: boolean;
   lastAt?: string; welcomed?: boolean; visit?: string; visitAsked?: boolean; visitAdvisedOn?: string;
   low?: { at: string; round: number };
-  reminders?: "off"; remindedOn?: string; readingRemindedOn?: string; visitReminded?: string;
+  reminders?: "off"; remindedOn?: string; readingRemindedOn?: string; visitReminded?: string; hba1cRemindedOn?: string;
 };
 // fromPhoto: the text was read from a photo by the AI. It still has to be confirmed like typed numbers.
-export type Incoming = { text?: string; hasPhoto?: boolean; fromPhoto?: boolean; now: Date; past?: Past[] };
+// report: a blood test report the AI read from a photo or PDF, waiting for the parent to check it.
+export type Incoming = { text?: string; hasPhoto?: boolean; fromPhoto?: boolean; report?: Report; now: Date; past?: Past[] };
 export type Saved = { reading: Reading; takenOn: string; takenAt?: string; savedAt: string; source: "typed" | "photo"; takenJustNow: boolean };
 export type Note = { level: "now" | "today" | "week" | "info"; text: string; rule?: RuleId; confirmed: boolean };
 export type Timer = { kind: "no-reply" | "recheck" | "expire"; since: string; minutes: number };
-export type Result = { chat: Chat; replies: Out[]; save: Saved[]; notes: Note[]; timers: Timer[]; erase?: boolean };
+export type Result = { chat: Chat; replies: Out[]; save: Saved[]; notes: Note[]; timers: Timer[]; erase?: boolean; reports?: Report[] };
 
 export const newChat = (parent: string, child: string, told?: Told): Chat => ({ parent, child, step: { at: "new" }, queue: [], profile: {}, ...(told && Object.keys(told).length ? { told } : {}) });
 
@@ -143,11 +146,20 @@ export function handle(before: Chat, msg: Incoming): Result {
 
   const step = chat.step;
   if (msg.hasPhoto) return done(step, [say.photoLater()]);
+  if (msg.report) return done({ at: "report", report: msg.report }, [say.reportCheck(msg.report, niceDate(msg.report.date, now))]);
+  if (step.at === "report") {
+    if (isYes(text) || /^yes,? (that'?s|it is) right[.! ]*$/i.test(text)) {
+      chat.step = { at: "paused" };
+      const next = chat.queue.length ? ask(chat.queue, [say.reportSaved(chat.child)]) : idle([say.reportSaved(chat.child)]);
+      return { ...next, reports: [step.report] };
+    }
+    if (isNo(text) || /^something is wrong[.! ]*$/i.test(text)) { chat.step = { at: "paused" }; return chat.queue.length ? ask(chat.queue, [say.reportWrong()]) : idle([say.reportWrong()]); }
+  }
 
   // ---------- words and buttons that work at any point ----------
   if (/^(no|stop|turn off) reminders?[.! ]*$/i.test(text)) { chat.reminders = "off"; return done(step, [say.remindersOff()]); }
   if (/^(reminders? on|start reminders?|turn on reminders?)[.! ]*$/i.test(text)) { chat.reminders = undefined; return done(step, [say.remindersOn()]); }
-  if (/^(help|menu|\?)[.! ]*$/i.test(text)) return done(step.at === "setup" || step.at === "told" ? { at: "paused" } : step, [say.help(chat.profile)]);
+  if (/^(help|menu|\?)[.! ]*$/i.test(text)) return done(["setup", "told", "report"].includes(step.at) ? { at: "paused" } : step, [say.help(chat.profile)]);
   const visitWord = text.match(/^(?:my )?(?:next )?(?:doctor'?s? )?visit\b(?: is)?(?: on)?\s*(.*)$/i);
   if (visitWord && step.at !== "urgent") {
     const date = parseComingDate(visitWord[1], now);
@@ -379,6 +391,7 @@ export function handle(before: Chat, msg: Incoming): Result {
     // Not understood: repeat the open question instead of losing the parent's place.
     if (step.at === "setup") return done(step, [question(step.key).ask]);
     if (step.at === "told") return done(step, [say.toldCheck(chat.child, chat.told ?? {})]);
+    if (step.at === "report") return done(step, [say.reportCheck(step.report, niceDate(step.report.date, now))]);
     if (["confirm", "food", "unit", "whose"].includes(step.at)) return ask(chat.queue);
     if (step.at === "retype") return done(step, [step.since ? say.retypeUrgent() : say.retype()]);
     if (step.at === "which-type") return done(step, [couldBeLow(step.value) ? say.whichTypeLow(step.value) : say.whichType(step.value)]);

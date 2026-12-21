@@ -1,6 +1,8 @@
 // What the child's private page shows. One function, used by the demo and by the database, so both always agree.
 import { indiaDate, type Chat, type Note, type Saved } from "./conversation.ts";
 import { describe } from "./readings.ts";
+import type { Report } from "./photo.ts";
+import { TEST_NAMES } from "./photo.ts";
 import { aboveTarget, daysBetween, mgdl, targetsFor, urgentKind, type Targets } from "./rules.ts";
 
 type StoredNote = Note & { at: string };
@@ -17,7 +19,7 @@ function result(s: Saved, t: Targets): string {
   return `${above ? "Above" : "Within"} target (${target})`;
 }
 
-export function childView(chat: Chat, saved: Saved[], notes: StoredNote[], now: Date) {
+export function childView(chat: Chat, saved: Saved[], notes: StoredNote[], now: Date, reports: Report[] = []) {
   const at = chat.step.at, today = indiaDate(now), base = { parent: chat.parent, child: chat.child, today };
   // Nothing about the parent's health is shown before they agree to share, or after they stop.
   if (["new", "agree-save", "agree-share"].includes(at)) return { ...base, view: "consent" as const };
@@ -38,6 +40,8 @@ export function childView(chat: Chat, saved: Saved[], notes: StoredNote[], now: 
     ...base, view: readings.length ? "page" as const : "first" as const, readings: points,
     stale: last !== undefined && daysBetween(last.date, today) >= 35,
     targets: { ...(t.bp ? { bp: t.bp } : {}), ...(t.sugar ?? {}) },
+    // Newest first. Only what the parent confirmed. "outside" compares with the lab's own printed range, nothing else.
+    reports: [...reports].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4).map(r => ({ date: r.date, tests: r.tests.map(t => ({ name: TEST_NAMES[t.test], shown: `${t.value}${t.unit === "%" ? "%" : ` ${t.unit}`}`, range: t.range, outside: t.outside })) })),
     visit: chat.visit && chat.visit >= today ? { date: chat.visit, days: daysBetween(today, chat.visit) } : null,
     notes: notes.filter(n => now.getTime() - Date.parse(n.at) < NOTE_DAYS[n.level] * 86_400_000).sort((a, b) => b.at.localeCompare(a.at)).map(n => ({ level: n.level, text: n.text, confirmed: n.confirmed, when: `${indiaDate(new Date(n.at)) === today ? "Today" : "Earlier"}, ${time(n.at)}` })),
   };

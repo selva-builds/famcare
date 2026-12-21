@@ -35,7 +35,7 @@ export const removeSome = internalMutation({
   handler: async (ctx, { keyHash }) => {
     const family = await ctx.db.query("families").withIndex("by_key", q => q.eq("keyHash", keyHash)).unique();
     if (!family) return false;
-    for (const table of ["chats", "readings", "notes"] as const) {
+    for (const table of ["chats", "readings", "notes", "reports"] as const) {
       const rows = await ctx.db.query(table).withIndex("by_family", q => q.eq("family", family._id)).take(200);
       for (const x of rows) await ctx.db.delete(table, x._id as never);
       if (rows.length === 200) return true;
@@ -56,7 +56,8 @@ export const page = internalQuery({
     if (!row) return JSON.stringify({ parent: family.parent, child: family.child, today: "", view: "consent" });
     const readings = await ctx.db.query("readings").withIndex("by_family", q => q.eq("family", family._id)).order("desc").take(300);
     const notes = await ctx.db.query("notes").withIndex("by_family", q => q.eq("family", family._id)).order("desc").take(50);
-    const view: ChildView = childView(JSON.parse(row.state) as Chat, readings, notes, new Date(now));
+    const reports = await ctx.db.query("reports").withIndex("by_family", q => q.eq("family", family._id)).order("desc").take(20);
+    const view: ChildView = childView(JSON.parse(row.state) as Chat, readings, notes, new Date(now), reports);
     return JSON.stringify(view);
   },
 });

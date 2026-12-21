@@ -41,3 +41,30 @@ test("where to download the photo from: Telegram and WhatsApp", () => {
 test("the answer shape asks for every field, so nothing is left to guess", () => {
   assert.deepEqual([...PHOTO_SCHEMA.required].sort(), Object.keys(PHOTO_SCHEMA.properties).sort());
 });
+
+import { reportFrom } from "../src/photo.ts";
+const lab = (o: Partial<PhotoRead> = {}): PhotoRead => ({ ...blank, kind: "lab_report", report_date: "2026-12-12", tests: [
+  { test: "hba1c", value: 7.2, unit: "%", range_low: 4, range_high: 5.6, range_text: "4.0 - 5.6" },
+  { test: "fasting", value: 96, unit: "mg/dL", range_low: 70, range_high: 100, range_text: "70-100" }], ...o });
+
+test("a report: fixed code marks values outside the lab's own printed range", () => {
+  const r = reportFrom(lab(), "2026-12-21")!;
+  assert.equal(r.date, "2026-12-12"); assert.equal(r.tests[0].outside, true); assert.equal(r.tests[1].outside, false);
+  assert.equal(reportFrom(lab({ clear: false }), "2026-12-21"), undefined, "unclear is never guessed");
+  assert.equal(reportFrom(lab({ report_date: null }), "2026-12-21"), undefined, "no date, no report");
+  assert.equal(reportFrom(lab({ report_date: "2027-01-05" }), "2026-12-21"), undefined, "no future dates");
+  assert.equal(reportFrom(lab({ tests: [] }), "2026-12-21"), undefined);
+  const noRange = reportFrom(lab({ tests: [{ test: "random", value: 240, unit: "mg/dL", range_low: null, range_high: null, range_text: "" }] }), "2026-12-21")!;
+  assert.equal(noRange.tests[0].outside, false, "without a printed range we do not judge");
+});
+test("a report is checked by the parent before it is saved", () => {
+  const r = reportFrom(lab(), "2026-12-21")!;
+  const p = setUp().report(r);
+  assert.match(p.last, /We read this from your report of 12 Dec:\n\nHbA1c: 7\.2%\nFasting sugar: 96 mg\/dL\n\nIs that right\?/); assert.equal(p.reports.length, 0);
+  p.say("Yes, that's right"); assert.equal(p.reports.length, 1); assert.match(p.last, /Saved\. Arun will see these results too/);
+  const no = setUp().report(r).say("Something is wrong"); assert.equal(no.reports.length, 0); assert.match(no.last, /We have not saved it/);
+  const typed = setUp().report(r).say("BP 128/78"); assert.match(typed.last, /128\/78/); typed.say("Yes"); assert.equal(typed.saved.length, 1);
+  assert.match(setUp().report(r).say("hmm").last, /We read this from your report/);
+  const stopped = setUp().report(r).say("STOP"); assert.equal(stopped.reports.length, 0);
+  assert.doesNotMatch(setUp().report(r).say("Yes").last, /108/);
+});

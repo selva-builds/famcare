@@ -1,6 +1,7 @@
 // Every sentence the parent or child can see in a message lives here, so wording can be reviewed in one place.
 // DRAFT: not yet approved by a doctor. Buttons: at most 3, up to 20 characters (WhatsApp limit).
 import type { Profile, Told } from "./profile.ts";
+import { showTest, type Report } from "./photo.ts";
 
 export type Out = { text: string; buttons?: string[] };
 
@@ -62,12 +63,16 @@ export const say = {
   savedOld: (reading: string, date: string, low: boolean): Out => ({ text: `Saved: ${reading}, taken on ${date}. That was ${low ? "low" : "very high"}. Please tell your doctor about it today.\n\nPlease check again now and type the number. If you feel very unwell, call 108.` }),
   remindReading: (parent: string, child: string, p: Profile): Out => ({ text: `Good morning, ${parent}. Whenever you check your ${p.bp === "no" && p.diabetes === "yes" ? "sugar" : p.diabetes === "no" && p.bp === "yes" ? "BP" : "BP or sugar"} today, please send the numbers here. ${child} likes to see them.\n\nTo stop these reminders, type NO REMINDERS.` }),
   remindVisit: (parent: string, date: string): Out => ({ text: `Good morning, ${parent}. Your doctor visit is tomorrow, ${date}. You could show your doctor the readings you sent us.\n\nWe hope it goes well.` }),
+  remindHba1c: (parent: string, date: string): Out => ({ text: `Good morning, ${parent}. Your last HbA1c test was on ${date}. It may be time to ask your doctor about the next one.\n\nWhen you have the report, you can send us a photo of it.` }),
   remindersOff: (): Out => ({ text: "Okay. We will not send reminders. You can still send readings any time. To get reminders again, type REMINDERS ON." }),
-  remindersOn: (): Out => ({ text: "Okay. We will send a gentle reminder if we have not had a reading for a few days, and the day before a doctor visit." }),
+  remindersOn: (): Out => ({ text: "Okay. We will send a gentle reminder if we have not had a reading for a few days, before a doctor visit, and when an HbA1c test may be due." }),
   hba1cLater: (): Out => ({ text: "We cannot save HbA1c yet. Please keep the report. We will tell you when this is ready." }),
   photoReading: (): Out => ({ text: "Thank you. We are reading your photo. This takes a few seconds." }),
   photoRead: (): Out => ({ text: "We read these numbers from your photo. Please check them carefully." }),
   photoUnclear: (): Out => ({ text: `Sorry, we could not read the numbers clearly. Please type them.\n\n${example}` }),
+  reportCheck: (r: Report, date: string): Out => ({ text: `We read this from your report of ${date}:\n\n${r.tests.map(showTest).join("\n")}\n\nIs that right?`, buttons: ["Yes, that's right", "Something is wrong"] }),
+  reportSaved: (child: string): Out => ({ text: `Thank you. Saved. ${child} will see these results too. Please talk to your doctor about what they mean for you.` }),
+  reportWrong: (): Out => ({ text: "Thank you for checking. We have not saved it. You can send a clearer photo of the report, or a PDF." }),
   photoLater: (): Out => ({ text: `We cannot read photos yet. Please type the numbers.\n\n${example}` }),
   medicine: (): Out => ({ text: "Please ask your doctor before you change any medicine. We cannot advise on medicines or doses.\n\nUntil you speak to them, follow your prescription. If you feel very unwell, call 108." }),
 

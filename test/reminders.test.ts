@@ -36,3 +36,14 @@ test("never during setup, a question, after STOP, or when turned off", () => {
   off.say("Reminders on"); assert.match(off.last, /gentle reminder/); off.wait(3 * DAY); assert.match(check(off) ?? "", /Good morning/);
   assert.equal(setUp().say("No reminders").chat.step.at, "ready", "turning them off does not stop FamCare");
 });
+
+test("HbA1c: 3 months after the last one, only for diabetes, at most once a month", () => {
+  const p = setUp().say("BP 128/78", "Yes", "Not booked yet"); const at = (days: number) => dueReminder(p.chat, "2026-12-19", new Date(p.t + days * 86_400_000), "2026-09-20");
+  assert.match(at(0)?.reply.text ?? "", /Your last HbA1c test was on 20 Sep\. It may be time to ask your doctor about the next one/);
+  assert.doesNotMatch(at(0)?.reply.text ?? "", /108|danger|overdue|must/i);
+  p.chat = at(0)!.chat; assert.doesNotMatch(dueReminder(p.chat, "2026-12-19", new Date(p.t + 3 * 86_400_000), "2026-09-20")?.reply.text ?? "", /HbA1c/);
+  assert.match(dueReminder(p.chat, "2026-12-19", new Date(p.t + 31 * 86_400_000), "2026-09-20")?.reply.text ?? "", /HbA1c/);
+  assert.equal(dueReminder(setUp().chat, "2026-12-19", new Date(start), "2026-11-20"), undefined, "not yet 3 months");
+  const noDiabetes = new Phone().say("Hi", "I agree", "I agree", "Yes", "Hypertension", "No", "No", "64");
+  assert.doesNotMatch(dueReminder(noDiabetes.chat, "2026-12-19", new Date(start), "2026-01-01")?.reply.text ?? "", /HbA1c/);
+});

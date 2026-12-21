@@ -16,7 +16,9 @@ export const run = internalMutation({
       if (!isTelegram(row.phone)) continue;
       // The newest day among the last few saved, because a reading sent late can be from an earlier day.
       const recent = await ctx.db.query("readings").withIndex("by_family", q => q.eq("family", row.family)).order("desc").take(20);
-      const due = dueReminder(JSON.parse(row.state) as Chat, recent.map(r => r.takenOn).sort().at(-1), now);
+      const reports = await ctx.db.query("reports").withIndex("by_family", q => q.eq("family", row.family)).order("desc").take(20);
+      const lastHba1c = reports.filter(r => r.tests.some(t => t.test === "hba1c")).map(r => r.date).sort().at(-1);
+      const due = dueReminder(JSON.parse(row.state) as Chat, recent.map(r => r.takenOn).sort().at(-1), now, lastHba1c);
       if (!due) continue;
       await ctx.db.patch("chats", row._id, { state: JSON.stringify(due.chat) });
       await ctx.scheduler.runAfter(0, internal.whatsapp.send, { to: row.phone, replies: [due.reply] });

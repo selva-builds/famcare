@@ -25,5 +25,7 @@ export default defineSchema({
   readings: defineTable({ family: v.id("families"), reading, takenOn: v.string(), takenAt: v.optional(v.string()), savedAt: v.string(), source: v.union(v.literal("typed"), v.literal("photo")), takenJustNow: v.boolean() }).index("by_family", ["family"]),
   // What the child's page says to do, with the rule and version behind it. Nothing here is sent to a phone.
   notes: defineTable({ family: v.id("families"), level: v.union(v.literal("now"), v.literal("today"), v.literal("week"), v.literal("info")), text: v.string(), rule: v.optional(v.string()), rulesVersion: v.string(), confirmed: v.boolean(), at: v.string() }).index("by_family", ["family"]),
+  // Blood test reports the parent confirmed. "outside": the value is outside the lab's own printed range, worked out by fixed code.
+  reports: defineTable({ family: v.id("families"), date: v.string(), tests: v.array(v.object({ test: v.union(v.literal("hba1c"), v.literal("fasting"), v.literal("after_food"), v.literal("random")), value: v.number(), unit: v.string(), low: v.optional(v.number()), high: v.optional(v.number()), range: v.string(), outside: v.boolean() })), savedAt: v.string() }).index("by_family", ["family"]),
   seenMessages: defineTable({ messageId: v.string() }).index("by_message", ["messageId"]),
 });

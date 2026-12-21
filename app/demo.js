@@ -10,3 +10,4 @@ $("#send").onsubmit = e => { e.preventDefault(); const i = $("#text"), text = i.
 $("#story").onchange = e => { if (e.target.value) send("story", { name: e.target.value }); e.target.value = ""; };
 document.querySelectorAll("[data-wait]").forEach(b => { b.onclick = () => send("wait", { minutes: Number(b.dataset.wait) }); });
 fetch("/api/state").then(r => r.json()).then(draw);
+$("#report").onclick = () => send("report", {});
