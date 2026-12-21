@@ -74,7 +74,8 @@ export const photoDone = internalMutation({
     if (!sharing(chat)) return null; // they stopped while we were reading
     const text = read ? meterText(read as PhotoRead, caption) : undefined, report = read ? reportFrom(read as PhotoRead, indiaDate(new Date())) : undefined;
     if (report) { await keep(ctx, row, handle(chat, { report, now: new Date() }), new Date()); return null; }
-    if (!text) { await ctx.scheduler.runAfter(0, internal.whatsapp.send, { to: row.phone, replies: [say.photoUnclear()] }); return null; }
+    // A report cannot be typed in, so ask for a clearer photo of it instead.
+    if (!text) { await ctx.scheduler.runAfter(0, internal.whatsapp.send, { to: row.phone, replies: [(read as PhotoRead | null)?.kind === "lab_report" ? say.reportUnclear() : say.photoUnclear()] }); return null; }
     const past = await ctx.db.query("readings").withIndex("by_family", q => q.eq("family", row.family)).order("desc").take(300), now = new Date(sentAt);
     const r = handle(chat, { text, fromPhoto: true, now, past });
     await keep(ctx, row, { ...r, replies: [say.photoRead(), ...r.replies] }, now);

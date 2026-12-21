@@ -45,19 +45,22 @@ function base64(bytes: ArrayBuffer) {
   return btoa(s);
 }
 
-async function askAI(bytes: ArrayBuffer, mime: string): Promise<PhotoRead | null> {
+async function askAI(bytes: ArrayBuffer, mime: string, usage?: (u: { input: number; output: number }) => void): Promise<PhotoRead | null> {
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
   const data = base64(bytes), pdf = mime === "application/pdf";
   const type = (["image/jpeg", "image/png", "image/webp", "image/gif"].includes(mime) ? mime : "image/jpeg") as "image/jpeg";
   // Haiku has no backup model: if it declines, the parent is asked to type the numbers instead.
   const res = await client.messages.create({
-    model: PHOTO_MODEL, max_tokens: 4000,
+    // A short thinking step stays on: without it, glare away from the digits made photos "unclear" (QA, 21 Dec).
+    // It adds only about ₹0.003 a photo. A normal answer is under 600 tokens; the cap stops a runaway answer.
+    model: PHOTO_MODEL, max_tokens: 800,
     output_config: { effort: "low", format: { type: "json_schema", schema: PHOTO_SCHEMA as unknown as Record<string, unknown> } },
     messages: [{ role: "user", content: [
       pdf ? { type: "document", source: { type: "base64", media_type: "application/pdf", data } } : { type: "image", source: { type: "base64", media_type: type, data } },
       { type: "text", text: PHOTO_PROMPT },
     ] }],
   });
+  usage?.({ input: res.usage.input_tokens, output: res.usage.output_tokens });
   if (res.stop_reason === "refusal" || res.stop_reason === "max_tokens") return null;
   const text = res.content.find(b => b.type === "text");
   return text && text.type === "text" ? (JSON.parse(text.text) as PhotoRead) : null;
@@ -67,7 +70,8 @@ async function askAI(bytes: ArrayBuffer, mime: string): Promise<PhotoRead | null
 export const tryPhoto = internalAction({
   args: { data: v.string(), mime: v.string() }, returns: v.any(),
   handler: async (_ctx, { data, mime }) => {
-    try { return await askAI(Uint8Array.from(atob(data), c => c.charCodeAt(0)).buffer, mime); }
+    let tokens;
+    try { const read = await askAI(Uint8Array.from(atob(data), c => c.charCodeAt(0)).buffer, mime, u => { tokens = u; }); return read ? { ...read, tokens } : { error: "no answer (refused or too long)", tokens }; }
     catch (e) { return { error: e instanceof Error ? `${e.name}: ${e.message}`.replace(/sk-ant-[\w-]+/g, "(hidden)").slice(0, 300) : "error" }; }
   },
 });

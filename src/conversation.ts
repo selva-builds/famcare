@@ -10,7 +10,7 @@ import { lowDays, routine, urgentKind, type Past, type RuleId, type UrgentKind }
 import type { Report } from "./photo.ts";
 
 type Step =
-  | { at: "new" } | { at: "agree-save" } | { at: "agree-share" } | { at: "stopped"; erase?: boolean }
+  | { at: "new" } | { at: "agree-save" } | { at: "agree-share" } | { at: "stopped"; erase?: boolean; active?: boolean }
   | { at: "ready" } | { at: "paused" } // paused: something important was said. Wait for the parent before asking more.
   | { at: "setup"; key: keyof Profile } | { at: "told" } | { at: "lang" }
   | { at: "which-type"; value: number; since?: string } | { at: "bottom"; top: number }
@@ -129,9 +129,11 @@ export function handle(before: Chat, msg: Incoming): Result {
   // ---------- stopping, deleting and agreeing come before anything else ----------
   if (/^wrong person[.! ]*$/i.test(text)) return erase([say.wrongPerson()]);
   if (STOP.test(text) && chat.step.at !== "stopped") return done({ at: "stopped" }, [chat.step.at === "new" ? say.stillStopped() : say.stopped(chat.child)], []);
-  if (/^delete( my)?( data| readings| details)?[.! ]*$/i.test(text) && chat.step.at !== "new") return done({ at: "stopped", erase: true }, [say.eraseCheck()], []);
+  if (/^delete( my)?( data| readings| details)?[.! ]*$/i.test(text) && chat.step.at !== "new") return done({ at: "stopped", erase: true, ...(sharing ? { active: true } : {}) }, [say.eraseCheck()], []);
   if (chat.step.at === "stopped") {
     if (chat.step.erase && (isYes(text) || /^yes,? delete/i.test(text))) return erase([say.erased()]);
+    // "No, keep" after asking to delete while FamCare was running: carry on, nothing stops.
+    if (chat.step.erase && chat.step.active && (isNo(text) || /^no,? keep/i.test(text))) { chat.step = { at: "paused" }; return chat.queue.length ? ask(chat.queue, [say.kept()]) : idle([say.kept()]); }
     if (!/^start[.! ]*$/i.test(text)) return done({ at: "stopped" }, signs ? [] : [say.stillStopped()]);
   }
   if (chat.step.at === "new" || chat.step.at === "stopped") return done({ at: "agree-save" }, [say.agreeSave(chat.parent, invitedBy())], []);

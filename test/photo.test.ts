@@ -14,6 +14,8 @@ test("numbers read from a meter photo become what the parent would have typed", 
   assert.equal(meterText({ ...blank, kind: "sugar_meter", sugar_value: 132, sugar_unit: "mg/dL" }, "after food"), "sugar 132 mg/dL after food");
   assert.equal(meterText({ ...blank, kind: "bp_meter", bp_top: 142, bp_bottom: 90, clear: false }), undefined, "a blurred photo is never guessed");
   assert.equal(meterText({ ...blank, kind: "sugar_meter", sugar_value: null, sugar_unit: null, note: "HI" }), undefined);
+  assert.equal(meterText({ ...blank, kind: "sugar_meter", meter_shows: "LO", clear: false }), "sugar LO", "LO goes on even from a less clear photo");
+  assert.equal(meterText({ ...blank, kind: "sugar_meter", meter_shows: "HI" }), "sugar HI");
   assert.equal(meterText(blank), undefined);
   assert.equal(meterText({ ...blank, kind: "bp_meter", bp_top: 142, bp_bottom: null }), undefined);
 });
@@ -67,4 +69,10 @@ test("a report is checked by the parent before it is saved", () => {
   assert.match(setUp().report(r).say("hmm").last, /We read this from your report/);
   const stopped = setUp().report(r).say("STOP"); assert.equal(stopped.reports.length, 0);
   assert.doesNotMatch(setUp().report(r).say("Yes").last, /108/);
+});
+
+test("a meter photo showing LO gets the low-sugar help straight away", () => {
+  const p = setUp().say(meterText({ ...blank, kind: "sugar_meter", meter_shows: "LO", clear: false })!);
+  assert.match(p.last, /3 teaspoons of sugar/i);
+  assert.ok(p.notes.some(n => n.level === "now"), "the child is told");
 });

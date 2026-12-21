@@ -1,6 +1,6 @@
 // Sends made-up meter and report pictures to the real AI on the test copy, and checks what comes back.
 // Costs about ₹0.05 a picture (Claude Haiku). Never sends a real photo. The key is never read or printed here.
-// Run from ~/famcare:  node qa/tools/photo-check.mjs [outdir]        (add --dry to only make the pictures, at no cost)
+// Run from ~/famcare:  node qa/tools/photo-check.mjs [outdir]        (add --dry to only make the pictures, at no cost; --only=a.html,b.html for some)
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -10,9 +10,11 @@ const dry = process.argv.includes("--dry"), out = process.argv.slice(2).find(a =
 mkdirSync(out, { recursive: true });
 const { meterText } = await import(join(root, "src/photo.ts"));
 const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-const cases = JSON.parse(readFileSync(join(pics, "cases.json"), "utf8"));
+const only = process.argv.find(a => a.startsWith("--only="))?.slice(7).split(","); // --only=a.html,b.html sends just these
+const cases = JSON.parse(readFileSync(join(pics, "cases.json"), "utf8")).filter(c => !only || only.includes(c.file));
 const hide = s => String(s).replace(/sk-ant-[\w-]+/g, "(hidden)");
-let fails = 0, n = 0;
+let fails = 0, n = 0, tin = 0, tout = 0;
+const RUPEES_PER_DOLLAR = 85, IN_PER_M = 0.10, OUT_PER_M = 0.50; // Claude Haiku 5.5 prices, per million tokens (approximate rupee rate)
 
 function render(file, pdf) {
   const prof = mkdtempSync(join(tmpdir(), "qa-chrome-")), name = file.replace(".html", pdf ? ".pdf" : ".png"), dest = join(out, name);
@@ -38,7 +40,8 @@ for (const c of cases) {
   let got;
   try { got = JSON.parse(execFileSync("npx", ["convex", "run", "photos:tryPhoto", JSON.stringify({ data, mime })], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1e8 })); }
   catch (e) { got = { error: hide(e.stderr ?? e.message).slice(0, 300) }; }
-  n++;
+  n++; if (got?.tokens) { tin += got.tokens.input; tout += got.tokens.output; }
+  writeFileSync(join(out, label.replace(/\W+/g, "_") + ".answer.json"), JSON.stringify(got, null, 1));
   if (!got || got.error) { fails++; console.log("FAIL", label, "->", hide(got?.error ?? "no answer (refused or too long)")); continue; }
   const bad = compare(got, c.expect);
   // What the chat would turn the photo into: the same text as if the parent had typed it, or nothing (then the parent is asked to type).
@@ -46,6 +49,6 @@ for (const c of cases) {
   if (bad.length) fails++;
   console.log(bad.length ? "FAIL" : "ok  ", label, bad.length ? "-> " + bad.join("; ") : "");
 }
-if (!dry) console.log(`\n${n - fails} of ${n} pictures read as expected. About ₹${(n * 0.05).toFixed(2)} spent.`);
+if (!dry) { const rs = (tin * IN_PER_M + tout * OUT_PER_M) / 1e6 * RUPEES_PER_DOLLAR; console.log(`\n${n - fails} of ${n} pictures read as expected. Tokens: ${tin} in, ${tout} out. Cost: about ₹${rs.toFixed(2)} (₹${(rs / Math.max(n, 1)).toFixed(3)} a picture).`); }
 writeFileSync(join(out, "last-run.txt"), new Date().toISOString());
 process.exitCode = fails ? 1 : 0;

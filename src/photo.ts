@@ -6,21 +6,24 @@ export const PHOTO_MODEL = "claude-haiku-5-5";
 export const PHOTO_PROMPT = `This photo was sent to a health diary by an older adult in India. Copy what is printed on it. Do not judge or interpret any value.
 
 - BP monitor: the top number (systolic), the bottom number (diastolic), and pulse if shown.
-- Glucose meter: the number and its unit (mg/dL or mmol/L). If it shows HI or LO, set sugar_value to null and say so in "note".
+- Glucose meter: the number and its unit (mg/dL or mmol/L). If it shows HI or LO instead of a number, set sugar_value to null and meter_shows to "HI" or "LO".
 - Lab report: the report or sample date (YYYY-MM-DD), and each of these tests that is printed: HbA1c, fasting blood sugar, after-food (post-prandial) blood sugar, random blood sugar. For each, copy the value, the unit and the lab's own printed reference range, exactly as printed.
 
 Set "clear" to false if any number you would report is blurred, cut off, covered or uncertain. Never guess a digit.
-If the photo is none of these, set kind to "other".`;
+Glare or smudges over labels or empty parts of the screen do not matter: judge only the digits you report.
+If the photo is none of these, set kind to "other".
+Keep "note" to 10 words or fewer.`;
 
 const n = (type: "integer" | "number") => ({ type: [type, "null"] });
 export const PHOTO_SCHEMA = {
   type: "object", additionalProperties: false,
-  required: ["kind", "clear", "bp_top", "bp_bottom", "pulse", "sugar_value", "sugar_unit", "report_date", "tests", "note"],
+  required: ["kind", "clear", "bp_top", "bp_bottom", "pulse", "sugar_value", "sugar_unit", "meter_shows", "report_date", "tests", "note"],
   properties: {
     kind: { type: "string", enum: ["bp_meter", "sugar_meter", "lab_report", "other"] },
     clear: { type: "boolean" },
     bp_top: n("integer"), bp_bottom: n("integer"), pulse: n("integer"),
     sugar_value: n("number"), sugar_unit: { anyOf: [{ type: "string", enum: ["mg/dL", "mmol/L"] }, { type: "null" }] },
+    meter_shows: { anyOf: [{ type: "string", enum: ["HI", "LO"] }, { type: "null" }] },
     report_date: { type: ["string", "null"] },
     tests: { type: "array", items: { type: "object", additionalProperties: false, required: ["test", "value", "unit", "range_low", "range_high", "range_text"], properties: {
       test: { type: "string", enum: ["hba1c", "fasting", "after_food", "random"] }, value: { type: "number" }, unit: { type: "string" },
@@ -33,15 +36,17 @@ export type Test = { test: "hba1c" | "fasting" | "after_food" | "random"; value:
 export type PhotoRead = {
   kind: "bp_meter" | "sugar_meter" | "lab_report" | "other"; clear: boolean;
   bp_top: number | null; bp_bottom: number | null; pulse: number | null;
-  sugar_value: number | null; sugar_unit: "mg/dL" | "mmol/L" | null;
+  sugar_value: number | null; sugar_unit: "mg/dL" | "mmol/L" | null; meter_shows?: "HI" | "LO" | null;
   report_date: string | null; tests: Test[]; note: string;
 };
 
 // What the parent would have typed. The caption is added, so "after food" written under the photo still counts.
 // undefined: we could not read it well enough, so we ask them to type the numbers.
 export function meterText(r: PhotoRead, caption = ""): string | undefined {
-  if (!r.clear) return undefined;
   const extra = caption.trim() ? ` ${caption.trim()}` : "";
+  // A meter showing LO or HI goes on even if the photo is not perfect: the urgent help must not wait for typing.
+  if (r.kind === "sugar_meter" && (r.meter_shows === "LO" || r.meter_shows === "HI")) return `sugar ${r.meter_shows}${extra}`;
+  if (!r.clear) return undefined;
   if (r.kind === "bp_meter" && r.bp_top && r.bp_bottom) return `BP ${r.bp_top}/${r.bp_bottom}${r.pulse ? ` pulse ${r.pulse}` : ""}${extra}`;
   if (r.kind === "sugar_meter" && r.sugar_value !== null && r.sugar_unit) return `sugar ${r.sugar_value} ${r.sugar_unit}${extra}`;
   return undefined;
