@@ -10,3 +10,5 @@
 .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.tools select{min-height:44px;max-width:100%;background:#fff;border:1.5px solid var(--field);border-radius:6px;padding:0 8px}
 .side{display:flex;flex-direction:column;min-width:0;min-height:0}.side .top{padding:16px 22px;border-bottom:1px solid var(--line)}.side iframe{flex:1;border:0;width:100%;min-height:0}
 @media(max-width:820px){.demo{grid-template-columns:minmax(0,1fr);grid-template-rows:none;height:auto}.phone{height:100dvh;border-right:0}.side iframe{height:100dvh;flex:none}}
+/* The child's page: period choice above the graph */
+.range{margin-bottom:10px}.sumline{margin:0 0 14px;max-width:44rem}

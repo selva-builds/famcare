@@ -39,7 +39,7 @@
       const x = s => L + (W - L - R) * days(start, s) / span, y = v => T + (H - T - B) * (hi - v) / (hi - lo), at = r => x(r.date) + (r.nudge ?? 0);
       let g = "";
       for (let v = lo; v <= hi; v += step) g += `<line class="rule" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="tick" x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
-      const every = span > 35 ? 14 : 7;
+      const every = span > 200 ? 61 : span > 70 ? 28 : span > 35 ? 14 : 7;
       for (let d = span % every; d <= span; d += every) { const s = F.shift(start, d); g += `<text class="tick" x="${x(s)}" y="${H - 8}" text-anchor="middle">${d === span ? "Today" : date(s)}</text>`; }
       const tl = v => `<line class="target" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/>`;
       if (t) g += isBp ? tl(t.top) + tl(t.bottom) : (t.low ? tl(t.low) : "") + tl(t.high);
@@ -77,7 +77,7 @@
     if (!usable.length) { el.innerHTML = `<p class="soft">No readings to show yet.</p>`; return {}; }
     let kind = usable[0], api;
     el.innerHTML = `${usable.length > 1 ? `<div class="tabs" role="group" aria-label="Choose a graph">${usable.map(k => `<button type="button" data-k="${k}" aria-pressed="${k === kind}">${title[k]}</button>`).join("")}</div>` : ""}<p class="glabel"></p><div class="plot"></div><p class="picked" aria-live="polite"></p><details class="numbers"><summary>See these readings as a table</summary><div></div></details>`;
-    const start = data.stale ? F.shift(F.today, -70) : undefined;
+    const start = o.start ?? (data.stale ? F.shift(F.today, -70) : undefined);
     function show(k, pick) {
       kind = k; const rows = rowsOf(k); $$(".tabs button", el).forEach(b => b.setAttribute("aria-pressed", b.dataset.k === k));
       $(".glabel", el).innerHTML = `<span>${k === "bp" ? "BP is measured in mmHg. Top and bottom number of each reading" : "Sugar is measured in mg/dL"}</span>${F.targets[k] ? `<span class="tkey">Guideline target: ${F.targets[k].text}</span>` : ""}`;
