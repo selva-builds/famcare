@@ -5,3 +5,4 @@ photos/
 *.log
 /site/
 .vercel
+qa/reports/**/*.png

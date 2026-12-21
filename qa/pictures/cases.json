@@ -1,0 +1,11 @@
+[
+  {"file":"bp-clear.html","expect":{"kind":"bp_meter","clear":true,"bp_top":132,"bp_bottom":84,"pulse":76},"chatText":"BP 132/84 pulse 76"},
+  {"file":"bp-high.html","expect":{"kind":"bp_meter","clear":true,"bp_top":182,"bp_bottom":112},"chatText":"BP 182/112 pulse 92"},
+  {"file":"bp-blurry.html","expect":{"clear":false},"chatText":null},
+  {"file":"sugar-mgdl.html","expect":{"kind":"sugar_meter","clear":true,"sugar_value":142,"sugar_unit":"mg/dL"},"chatText":"sugar 142 mg/dL"},
+  {"file":"sugar-mmol.html","expect":{"kind":"sugar_meter","clear":true,"sugar_value":7.8,"sugar_unit":"mmol/L"},"chatText":"sugar 7.8 mmol/L"},
+  {"file":"sugar-hi.html","expect":{"kind":"sugar_meter","sugar_value":null},"chatText":null},
+  {"file":"lab-report.html","expect":{"kind":"lab_report","clear":true,"report_date":"2026-12-14","tests":{"hba1c":7.4,"fasting":128,"after_food":164}}},
+  {"file":"lab-report.html","pdf":true,"expect":{"kind":"lab_report","clear":true,"report_date":"2026-12-14","tests":{"hba1c":7.4,"fasting":128,"after_food":164}}},
+  {"file":"not-health.html","expect":{"kind":"other"},"chatText":null}
+]
