@@ -1,5 +1,5 @@
 // A pretend WhatsApp: the real chat code with its own clock and memory. Used by the demo, the terminal chat and the tests.
-import { handle, newChat, onTimer, type Chat, type Note, type Result, type Saved, type Timer } from "./conversation.ts";
+import { handle, newChat, onTimer, type Chat, type Lang, type Note, type Result, type Saved, type Timer } from "./conversation.ts";
 import type { Out } from "./messages.ts";
 import type { Told } from "./profile.ts";
 import type { Report } from "./photo.ts";
@@ -8,7 +8,7 @@ export type Line = { from: "parent" | "famcare"; text: string; buttons?: string[
 export class Practice {
   chat: Chat; t: number; saved: Saved[] = []; notes: (Note & { at: string })[] = []; timers: (Timer & { due: number })[] = []; lines: Line[] = []; reports: Report[] = [];
   last = ""; buttons: string[] = []; erased = false;
-  constructor(parent = "Meena", child = "Arun", start = Date.parse("2026-12-19T04:00:00Z"), told?: Told) { this.chat = newChat(parent, child, told); this.t = start; }
+  constructor(parent = "Meena", child = "Arun", start = Date.parse("2026-12-19T04:00:00Z"), told?: Told, lang?: Lang) { this.chat = newChat(parent, child, told, lang); this.t = start; }
   private use(r: Result) {
     const at = new Date(this.t).toISOString();
     this.chat = JSON.parse(JSON.stringify(r.chat)); // as it would be after a trip through the database

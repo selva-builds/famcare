@@ -4,23 +4,24 @@ import { internal } from "./_generated/api";
 import { childView, type ChildView } from "../src/childView.ts";
 import type { Chat } from "../src/conversation.ts";
 import { newCode, newKey, scramble } from "./secrets";
-import { told } from "./schema";
+import { lang, told } from "./schema";
 
-// Makes an invitation. Run by us only:  npx convex run families:invite '{"parent":"Mom","child":"Asha","told":{"bp":"yes"}}'
+// Makes an invitation. Run by us only:  npx convex run families:invite '{"parent":"Mom","child":"Asha","told":{"bp":"yes"},"lang":"ta"}'
+// lang: the language the child chose for the parent, "en" or "ta". Messages are in English until Tamil is checked.
 // told: what the child knows. Leave a condition out when they chose "Check with my parents".
 // The message and the private key are shown once and cannot be looked up later.
 export const invite = internalAction({
-  args: { parent: v.string(), child: v.string(), told: v.optional(told) },
+  args: { parent: v.string(), child: v.string(), told: v.optional(told), lang: v.optional(lang) },
   returns: v.object({ messageForParentToSend: v.string(), childPageKey: v.string() }),
-  handler: async (ctx, { parent, child, told }) => {
+  handler: async (ctx, { parent, child, told, lang }) => {
     const code = newCode(), key = newKey();
-    await ctx.runMutation(internal.families.add, { parent: parent.trim().slice(0, 60), child: child.trim().slice(0, 60), codeHash: await scramble(code), keyHash: await scramble(key), ...(told ? { told } : {}) });
+    await ctx.runMutation(internal.families.add, { parent: parent.trim().slice(0, 60), child: child.trim().slice(0, 60), codeHash: await scramble(code), keyHash: await scramble(key), ...(told ? { told } : {}), ...(lang ? { lang } : {}) });
     return { messageForParentToSend: `Hello FamCare, my invitation code is ${code}`, childPageKey: key };
   },
 });
 
 export const add = internalMutation({
-  args: { parent: v.string(), child: v.string(), codeHash: v.string(), keyHash: v.string(), told: v.optional(told) },
+  args: { parent: v.string(), child: v.string(), codeHash: v.string(), keyHash: v.string(), told: v.optional(told), lang: v.optional(lang) },
   returns: v.null(),
   handler: async (ctx, family) => { await ctx.db.insert("families", family); return null; },
 });

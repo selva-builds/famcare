@@ -12,7 +12,7 @@ import type { Report } from "./photo.ts";
 type Step =
   | { at: "new" } | { at: "agree-save" } | { at: "agree-share" } | { at: "stopped"; erase?: boolean }
   | { at: "ready" } | { at: "paused" } // paused: something important was said. Wait for the parent before asking more.
-  | { at: "setup"; key: keyof Profile } | { at: "told" }
+  | { at: "setup"; key: keyof Profile } | { at: "told" } | { at: "lang" }
   | { at: "which-type"; value: number; since?: string } | { at: "bottom"; top: number }
   | { at: "signs" } | { at: "whose" }
   | { at: "unit" } | { at: "food" } | { at: "confirm" } | { at: "when"; checked?: boolean }
@@ -28,7 +28,7 @@ export type Chat = {
   parent: string; child: string; step: Step; queue: Pending[]; profile: Profile; told?: Told; toldChecked?: boolean;
   lastAt?: string; welcomed?: boolean; visit?: string; visitAsked?: boolean; visitAdvisedOn?: string;
   low?: { at: string; round: number };
-  reminders?: "off"; remindedOn?: string; readingRemindedOn?: string; visitReminded?: string; hba1cRemindedOn?: string;
+  lang?: Lang; reminders?: "off"; remindedOn?: string; readingRemindedOn?: string; visitReminded?: string; hba1cRemindedOn?: string;
 };
 // fromPhoto: the text was read from a photo by the AI. It still has to be confirmed like typed numbers.
 // report: a blood test report the AI read from a photo or PDF, waiting for the parent to check it.
@@ -38,7 +38,9 @@ export type Note = { level: "now" | "today" | "week" | "info"; text: string; rul
 export type Timer = { kind: "no-reply" | "recheck" | "expire"; since: string; minutes: number };
 export type Result = { chat: Chat; replies: Out[]; save: Saved[]; notes: Note[]; timers: Timer[]; erase?: boolean; reports?: Report[] };
 
-export const newChat = (parent: string, child: string, told?: Told): Chat => ({ parent, child, step: { at: "new" }, queue: [], profile: {}, ...(told && Object.keys(told).length ? { told } : {}) });
+// The languages a parent can choose. Only English messages exist so far: Tamil is saved so we know who is waiting for it.
+export type Lang = "en" | "ta";
+export const newChat = (parent: string, child: string, told?: Told, lang?: Lang): Chat => ({ parent, child, step: { at: "new" }, queue: [], profile: {}, ...(told && Object.keys(told).length ? { told } : {}), ...(lang ? { lang } : {}) });
 
 const STOP = /^(please )?(stop|unsubscribe)( it| now| please| messages| messaging| famcare)?[.! ]*$/i;
 const OK = /^ok(ay)?[.! ]*$/i; // polite, but not a yes to anything important
@@ -159,7 +161,12 @@ export function handle(before: Chat, msg: Incoming): Result {
   // ---------- words and buttons that work at any point ----------
   if (/^(no|stop|turn off) reminders?[.! ]*$/i.test(text)) { chat.reminders = "off"; return done(step, [say.remindersOff()]); }
   if (/^(reminders? on|start reminders?|turn on reminders?)[.! ]*$/i.test(text)) { chat.reminders = undefined; return done(step, [say.remindersOn()]); }
-  if (/^(help|menu|\?)[.! ]*$/i.test(text)) return done(["setup", "told", "report"].includes(step.at) ? { at: "paused" } : step, [say.help(chat.profile)]);
+  if (/^(language|change language|மொழி)[.! ]*$/i.test(text)) return done({ at: "lang" }, [say.langAsk()]);
+  if (step.at === "lang") {
+    const lang: Lang | undefined = /^english[.! ]*$/i.test(text) ? "en" : /^(tamil|தமிழ்)( \(தமிழ்\))?[.! ]*$/i.test(text) ? "ta" : undefined;
+    if (lang) { chat.lang = lang; chat.step = { at: "paused" }; return chat.queue.length ? ask(chat.queue, [say.langSaved(lang)]) : idle([say.langSaved(lang)]); }
+  }
+  if (/^(help|menu|\?)[.! ]*$/i.test(text)) return done(["setup", "told", "report", "lang"].includes(step.at) ? { at: "paused" } : step, [say.help(chat.profile)]);
   const visitWord = text.match(/^(?:my )?(?:next )?(?:doctor'?s? )?visit\b(?: is)?(?: on)?\s*(.*)$/i);
   if (visitWord && step.at !== "urgent") {
     const date = parseComingDate(visitWord[1], now);
@@ -272,7 +279,7 @@ export function handle(before: Chat, msg: Incoming): Result {
     if (chat.told && !chat.toldChecked && chat.profile.bp === undefined && chat.profile.diabetes === undefined) return done({ at: "told" }, [...replies, say.toldCheck(chat.child, chat.told)], []);
     const q = nextQuestion(chat.profile);
     if (q) return done({ at: "setup", key: q.key }, [...replies, q.ask], []);
-    if (!chat.welcomed) { chat.welcomed = true; return done({ at: "ready" }, [...replies, say.ready(chat.parent, chat.child, chat.profile)], []); }
+    if (!chat.welcomed) { chat.welcomed = true; return done({ at: "ready" }, [...replies, say.ready(chat.parent, chat.child, chat.profile), ...(chat.lang === "ta" ? [say.tamilSoon(chat.child)] : [])], []); }
     return done({ at: "ready" }, replies, []);
   }
 
@@ -391,6 +398,7 @@ export function handle(before: Chat, msg: Incoming): Result {
     // Not understood: repeat the open question instead of losing the parent's place.
     if (step.at === "setup") return done(step, [question(step.key).ask]);
     if (step.at === "told") return done(step, [say.toldCheck(chat.child, chat.told ?? {})]);
+    if (step.at === "lang") return done(step, [say.langAsk()]);
     if (step.at === "report") return done(step, [say.reportCheck(step.report, niceDate(step.report.date, now))]);
     if (["confirm", "food", "unit", "whose"].includes(step.at)) return ask(chat.queue);
     if (step.at === "retype") return done(step, [step.since ? say.retypeUrgent() : say.retype()]);

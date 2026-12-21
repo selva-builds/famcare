@@ -33,7 +33,7 @@ export const receive = internalMutation({
       const family = m.codeHash ? await ctx.db.query("families").withIndex("by_code", q => q.eq("codeHash", m.codeHash)).first() : null;
       if (!family) { await reply([say.needInvite()]); return null; } // nothing about this person is kept
       await ctx.db.patch("families", family._id, { codeHash: undefined }); // a code works once
-      const id = await ctx.db.insert("chats", { family: family._id, phone: m.from, state: JSON.stringify(newChat(family.parent, family.child, family.told)) });
+      const id = await ctx.db.insert("chats", { family: family._id, phone: m.from, state: JSON.stringify(newChat(family.parent, family.child, family.told, family.lang)) });
       row = (await ctx.db.get("chats", id))!; text = "Hi";
     }
     const past = await ctx.db.query("readings").withIndex("by_family", q => q.eq("family", row.family)).order("desc").take(300);
