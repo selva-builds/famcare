@@ -2,6 +2,8 @@ import { httpRouter } from "convex/server";
 import { env, httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { checkDetails } from "./details";
+import { checkInvite } from "./inviteForm";
+import { newFamily } from "./families";
 import { codeIn, scramble } from "./secrets";
 import { callTelegram } from "./telegram";
 import { fromTelegram, readUpdate } from "./telegramFormat";
@@ -13,7 +15,7 @@ const headers = (origin: string) => ({ "Access-Control-Allow-Origin": origin, "A
 
 const http = httpRouter();
 
-for (const path of ["/waitlist", "/family"]) http.route({
+for (const path of ["/waitlist", "/family", "/invite"]) http.route({
   path, method: "OPTIONS",
   handler: httpAction(async (_ctx, request) => {
     const origin = request.headers.get("Origin");
@@ -46,6 +48,23 @@ http.route({
     if (!d.ok) return reply(400, { field: d.field, message: d.message });
     const result = await ctx.runMutation(internal.waitlist.add, { name: d.name, phone: d.phone });
     return result === "saved" ? reply(200, { phone: d.phone }) : reply(429, {});
+  }),
+});
+
+// The "Add your parent" form. Only for families we gave an access code to.
+http.route({
+  path: "/invite", method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const origin = request.headers.get("Origin");
+    if (!allowed(origin)) return new Response(null, { status: 403 });
+    const reply = (status: number, body: object) => Response.json(body, { status, headers: { ...headers(origin!), "Cache-Control": "no-store" } });
+    const text = await request.text();
+    let body: unknown = null;
+    if (text.length <= 2000) try { body = JSON.parse(text); } catch { /* handled as missing details */ }
+    const d = checkInvite(body, env.FAMILY_ACCESS_CODES);
+    if (!d.ok) return reply(d.field === "access" ? 401 : 400, { field: d.field, message: d.message });
+    const made = await newFamily(ctx, d.form);
+    return reply(200, { parent: d.form.parent, telegramLink: made.telegramLink, message: made.messageForParentToSend, childPageKey: made.childPageKey });
   }),
 });
 

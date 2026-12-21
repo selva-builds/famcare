@@ -1,10 +1,12 @@
 import { v } from "convex/values";
-import { internalAction, internalMutation, internalQuery } from "./_generated/server";
+import { internalAction, internalMutation, internalQuery, type ActionCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { childView, type ChildView } from "../src/childView.ts";
 import type { Chat } from "../src/conversation.ts";
 import { newCode, newKey, scramble } from "./secrets";
 import { lang, told } from "./schema";
+
+const BOT = "famcareagent_bot"; // the Telegram bot parents write to
 
 // Makes an invitation. Run by us only:  npx convex run families:invite '{"parent":"Mom","child":"Asha","told":{"bp":"yes"},"lang":"ta"}'
 // lang: the language the child chose for the parent, "en" or "ta". Messages are in English until Tamil is checked.
@@ -12,13 +14,16 @@ import { lang, told } from "./schema";
 // The message and the private key are shown once and cannot be looked up later.
 export const invite = internalAction({
   args: { parent: v.string(), child: v.string(), told: v.optional(told), lang: v.optional(lang) },
-  returns: v.object({ messageForParentToSend: v.string(), childPageKey: v.string() }),
-  handler: async (ctx, { parent, child, told, lang }) => {
-    const code = newCode(), key = newKey();
-    await ctx.runMutation(internal.families.add, { parent: parent.trim().slice(0, 60), child: child.trim().slice(0, 60), codeHash: await scramble(code), keyHash: await scramble(key), ...(told ? { told } : {}), ...(lang ? { lang } : {}) });
-    return { messageForParentToSend: `Hello FamCare, my invitation code is ${code}`, childPageKey: key };
-  },
+  returns: v.object({ messageForParentToSend: v.string(), telegramLink: v.string(), childPageKey: v.string() }),
+  handler: async (ctx, args) => newFamily(ctx, args),
 });
+
+// Used by the command above and by the "Add your parent" form. The code and key are returned once and never stored.
+export async function newFamily(ctx: { runMutation: ActionCtx["runMutation"] }, { parent, child, told, lang }: { parent: string; child: string; told?: { bp?: "yes" | "no"; diabetes?: "yes" | "no" }; lang?: "en" | "ta" }) {
+  const code = newCode(), key = newKey();
+  await ctx.runMutation(internal.families.add, { parent: parent.trim().slice(0, 60), child: child.trim().slice(0, 60), codeHash: await scramble(code), keyHash: await scramble(key), ...(told && Object.keys(told).length ? { told } : {}), ...(lang ? { lang } : {}) });
+  return { messageForParentToSend: `Hello FamCare, my invitation code is ${code}`, telegramLink: `https://t.me/${BOT}?start=${code}`, childPageKey: key };
+}
 
 export const add = internalMutation({
   args: { parent: v.string(), child: v.string(), codeHash: v.string(), keyHash: v.string(), told: v.optional(told), lang: v.optional(lang) },

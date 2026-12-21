@@ -12,6 +12,7 @@ import type * as crons from "../crons.js";
 import type * as details from "../details.js";
 import type * as families from "../families.js";
 import type * as http from "../http.js";
+import type * as inviteForm from "../inviteForm.js";
 import type * as photos from "../photos.js";
 import type * as reminders from "../reminders.js";
 import type * as secrets from "../secrets.js";
@@ -32,6 +33,7 @@ declare const fullApi: ApiFromModules<{
   details: typeof details;
   families: typeof families;
   http: typeof http;
+  inviteForm: typeof inviteForm;
   photos: typeof photos;
   reminders: typeof reminders;
   secrets: typeof secrets;

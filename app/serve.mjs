@@ -46,6 +46,8 @@ createServer(async (req, res) => {
       return json(res, state());
     }
     // The same page, reading from the test database. Open it with the private key: /live.html#key
+    // "Add your parent", saving to the test database.
+    if (path === "/add.html") { const page = await readFile(join(here, "add.html"), "utf8"); res.writeHead(200, { "Content-Type": "text/html", "Cache-Control": "no-store" }); return res.end(page.replace('data-save="/api/invite"', 'data-save="https://watchful-chameleon-507.convex.site/invite"')); }
     if (path === "/live.html") { const page = await readFile(join(here, "family.html"), "utf8"); res.writeHead(200, { "Content-Type": "text/html", "Cache-Control": "no-store" }); return res.end(page.replace('data-source="/api/family"', 'data-source="https://watchful-chameleon-507.convex.site/family"')); }
     const [base, dir] = roots.find(([b]) => path.startsWith(b)), file = normalize(path === "/" ? "demo.html" : path.slice(base.length));
     const type = types[extname(file)];

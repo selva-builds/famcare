@@ -14,3 +14,11 @@
 .range{margin-bottom:10px}.sumline{margin:0 0 14px;max-width:44rem}
 /* The child's page: blood tests */
 .tests ul{list-style:none;padding:0;margin:8px 0;display:grid;gap:10px}.tests li.out .soft{color:var(--accent);font-weight:600;display:flex;gap:6px;align-items:center}.tests .icon{width:18px;height:18px}
+/* Add your parent */
+#add{grid-column:1/8;margin-top:20px}
+.choice{border:0;padding:0;margin:0 0 26px}.choice legend{font-weight:700;font-size:1.1rem;margin-bottom:8px;padding:0}
+.choice label{display:flex;align-items:center;gap:12px;min-height:44px;font-weight:400;cursor:pointer}.choice input{width:22px;height:22px;accent-color:#98264a;margin:0}
+.choice[data-bad] legend,.field[data-bad] label{color:#98264a}
+.steps{padding-left:1.3em}.steps li{margin-bottom:28px}.steps h3{font-size:1.25rem;margin-bottom:6px}
+.copyrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.copyrow code{word-break:break-all;border:1px solid #c9a2b1;padding:8px 10px;border-radius:6px;font-size:.95rem;max-width:100%}
+@media (max-width:760px){#add{grid-column:1/13}}

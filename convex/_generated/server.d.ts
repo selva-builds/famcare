@@ -32,6 +32,7 @@ type Env = {
   readonly CONVEX_SITE_URL: string;
   readonly ANTHROPIC_API_KEY: string | undefined;
   readonly FAMCARE_MODE: string | undefined;
+  readonly FAMILY_ACCESS_CODES: string | undefined;
   readonly SITE_ORIGIN: string | undefined;
   readonly TELEGRAM_TOKEN: string | undefined;
   readonly WHATSAPP_APP_SECRET: string | undefined;
