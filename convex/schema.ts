@@ -10,12 +10,15 @@ const reading = v.union(
   }),
 );
 
+// What the child said about the parent's health when inviting. Checked with the parent before it counts.
+export const told = v.object({ bp: v.optional(v.union(v.literal("yes"), v.literal("no"))), diabetes: v.optional(v.union(v.literal("yes"), v.literal("no"))) });
+
 export default defineSchema({
   // People waiting to join. Only contact details: never readings or anything about the parent's health.
   waitlist: defineTable({ name: v.string(), phone: v.string() }).index("by_phone", ["phone"]),
 
   // Everything below is for testing. MADE-UP READINGS ONLY until we decide where real ones are stored (Decision log, O11).
-  families: defineTable({ parent: v.string(), child: v.string(), codeHash: v.optional(v.string()), keyHash: v.string() }).index("by_code", ["codeHash"]).index("by_key", ["keyHash"]),
+  families: defineTable({ parent: v.string(), child: v.string(), codeHash: v.optional(v.string()), keyHash: v.string(), told: v.optional(told) }).index("by_code", ["codeHash"]).index("by_key", ["keyHash"]),
   // state: where the chat is up to, with the health answers, visit date and any reading still waiting for "yes".
   // open: the last question that had buttons, so a tap on an older one cannot answer it.
   chats: defineTable({ family: v.id("families"), phone: v.string(), state: v.string(), open: v.optional(v.string()) }).index("by_phone", ["phone"]).index("by_family", ["family"]),

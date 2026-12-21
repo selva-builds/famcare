@@ -4,21 +4,23 @@ import { internal } from "./_generated/api";
 import { childView, type ChildView } from "../src/childView.ts";
 import type { Chat } from "../src/conversation.ts";
 import { newCode, newKey, scramble } from "./secrets";
+import { told } from "./schema";
 
-// Makes an invitation. Run by us only:  npx convex run families:invite '{"parent":"Mom","child":"Asha"}'
+// Makes an invitation. Run by us only:  npx convex run families:invite '{"parent":"Mom","child":"Asha","told":{"bp":"yes"}}'
+// told: what the child knows. Leave a condition out when they chose "Check with my parents".
 // The message and the private key are shown once and cannot be looked up later.
 export const invite = internalAction({
-  args: { parent: v.string(), child: v.string() },
+  args: { parent: v.string(), child: v.string(), told: v.optional(told) },
   returns: v.object({ messageForParentToSend: v.string(), childPageKey: v.string() }),
-  handler: async (ctx, { parent, child }) => {
+  handler: async (ctx, { parent, child, told }) => {
     const code = newCode(), key = newKey();
-    await ctx.runMutation(internal.families.add, { parent: parent.trim().slice(0, 60), child: child.trim().slice(0, 60), codeHash: await scramble(code), keyHash: await scramble(key) });
+    await ctx.runMutation(internal.families.add, { parent: parent.trim().slice(0, 60), child: child.trim().slice(0, 60), codeHash: await scramble(code), keyHash: await scramble(key), ...(told ? { told } : {}) });
     return { messageForParentToSend: `Hello FamCare, my invitation code is ${code}`, childPageKey: key };
   },
 });
 
 export const add = internalMutation({
-  args: { parent: v.string(), child: v.string(), codeHash: v.string(), keyHash: v.string() },
+  args: { parent: v.string(), child: v.string(), codeHash: v.string(), keyHash: v.string(), told: v.optional(told) },
   returns: v.null(),
   handler: async (ctx, family) => { await ctx.db.insert("families", family); return null; },
 });

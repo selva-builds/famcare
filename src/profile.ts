@@ -8,6 +8,9 @@ export type Profile = {
   kidneyHeart?: Answer; age?: number | "unsure";
 };
 
+// What the child said when inviting. "Check with my parents" is simply left out. Never saved as the parent's answer until they confirm it.
+export type Told = { bp?: "yes" | "no"; diabetes?: "yes" | "no" };
+
 export const isYes = (t: string) => /^(yes|y|yeah|yep|ok|okay|correct|right|i agree|agree)[.! ]*$/i.test(t);
 export const isNo = (t: string) => /^(no|n|nope|wrong|wrong number|not correct|i do not agree|don'?t agree)[.! ]*$/i.test(t);
 const unsure = (t: string) => /\b(not sure|unsure|don'?t know|do not know|no idea)\b/i.test(t);

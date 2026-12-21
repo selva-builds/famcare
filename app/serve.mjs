@@ -14,10 +14,13 @@ const tap = text => [text, "Yes"];
 const STORIES = {
   setup, 
   weeks: [...setup, ...tap("BP 126/78"), "28 Dec", "Yes", 3 * DAY, ...tap("sugar 118 before food"), 4 * DAY, ...tap("BP 124/76"), 3 * DAY, ...tap("sugar 162 after food"), 4 * DAY, ...tap("BP 128/78"), 4 * DAY, ...tap("sugar 124 before food"), DAY, ...tap("BP 136/84")],
+  told: ["Hi", "I agree", "I agree"],
   low: [...setup, "sugar 62"], lowDone: [...setup, "sugar 62", "I took sugar", "Yes", 15, ...tap("sugar 96")],
   high: [...setup, "BP 186/112"], pain: [...setup, "I have chest pain"], stop: [...setup, ...tap("BP 126/78"), "Not booked yet", "STOP"],
 };
-const fresh = days => new Practice("Meena", "Arun", Date.now() - days * 86_400_000);
+const fresh = (days, told) => new Practice("Meena", "Arun", Date.now() - days * 86_400_000, told);
+// Arun said when inviting: hypertension yes, diabetes no. Meena checks it in one step.
+const TOLD = { told: { bp: "yes", diabetes: "no" } };
 let p = fresh(0); p.say("Hi");
 const state = () => ({ lines: p.lines.slice(-60), buttons: p.buttons, now: new Date(p.t).toISOString(), child: p.chat.child, parent: p.chat.parent });
 const json = (res, body, status = 200) => { res.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" }); res.end(JSON.stringify(body)); };
@@ -33,7 +36,7 @@ createServer(async (req, res) => {
       const body = JSON.parse(text || "{}");
       if (path === "/api/say") p.say(String(body.text ?? "").slice(0, 500));
       else if (path === "/api/wait") p.wait(Math.min(Math.max(Number(body.minutes) || 0, 0), 60 * DAY));
-      else if (path === "/api/story") { const s = STORIES[body.name]; p = fresh(s ? s.filter(x => typeof x === "number").reduce((a, b) => a + b, 0) / DAY : 0); for (const x of s ?? ["Hi"]) typeof x === "number" ? p.wait(x) : p.say(x); }
+      else if (path === "/api/story") { const s = STORIES[body.name]; p = fresh(s ? s.filter(x => typeof x === "number").reduce((a, b) => a + b, 0) / DAY : 0, TOLD[body.name]); for (const x of s ?? ["Hi"]) typeof x === "number" ? p.wait(x) : p.say(x); }
       else return json(res, {}, 404);
       return json(res, state());
     }

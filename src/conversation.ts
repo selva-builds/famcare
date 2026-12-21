@@ -4,14 +4,14 @@
 //  - Help for an urgent number, or for warning signs, never waits for that "yes".
 import { bpIsLikely, describe, findFood, findUnit, parseReadings, sugarIsLikely, type Reading, type Sugar } from "./readings.ts";
 import { mid, say, tell, type Out } from "./messages.ts";
-import { isNo, isYes, nextQuestion, question, type Profile } from "./profile.ts";
+import { isNo, isYes, nextQuestion, question, type Profile, type Told } from "./profile.ts";
 import { DISTRESS, MEDICINE, plain, saysFine, signsIn, someoneElse, TOOK_SUGAR } from "./words.ts";
 import { lowDays, routine, urgentKind, type Past, type RuleId, type UrgentKind } from "./rules.ts";
 
 type Step =
   | { at: "new" } | { at: "agree-save" } | { at: "agree-share" } | { at: "stopped"; erase?: boolean }
   | { at: "ready" } | { at: "paused" } // paused: something important was said. Wait for the parent before asking more.
-  | { at: "setup"; key: keyof Profile }
+  | { at: "setup"; key: keyof Profile } | { at: "told" }
   | { at: "which-type"; value: number; since?: string } | { at: "bottom"; top: number }
   | { at: "signs" } | { at: "whose" }
   | { at: "unit" } | { at: "food" } | { at: "confirm" } | { at: "when"; checked?: boolean }
@@ -23,7 +23,7 @@ type Step =
 // A reading waiting for "yes". `sentAt` is when the parent sent it. `takenOn` is set only when it is from an earlier time.
 export type Pending = { reading: Reading; sentAt: string; takenOn?: string; helped?: boolean; whose?: boolean; others?: boolean };
 export type Chat = {
-  parent: string; child: string; step: Step; queue: Pending[]; profile: Profile;
+  parent: string; child: string; step: Step; queue: Pending[]; profile: Profile; told?: Told; toldChecked?: boolean;
   lastAt?: string; welcomed?: boolean; visit?: string; visitAsked?: boolean; visitAdvisedOn?: string;
   low?: { at: string; round: number };
 };
@@ -33,7 +33,7 @@ export type Note = { level: "now" | "today" | "week" | "info"; text: string; rul
 export type Timer = { kind: "no-reply" | "recheck" | "expire"; since: string; minutes: number };
 export type Result = { chat: Chat; replies: Out[]; save: Saved[]; notes: Note[]; timers: Timer[]; erase?: boolean };
 
-export const newChat = (parent: string, child: string): Chat => ({ parent, child, step: { at: "new" }, queue: [], profile: {} });
+export const newChat = (parent: string, child: string, told?: Told): Chat => ({ parent, child, step: { at: "new" }, queue: [], profile: {}, ...(told && Object.keys(told).length ? { told } : {}) });
 
 const STOP = /^(please )?(stop|unsubscribe)( it| now| please| messages| messaging| famcare)?[.! ]*$/i;
 const OK = /^ok(ay)?[.! ]*$/i; // polite, but not a yes to anything important
@@ -143,7 +143,7 @@ export function handle(before: Chat, msg: Incoming): Result {
   if (msg.hasPhoto) return done(step, [say.photoLater()]);
 
   // ---------- words and buttons that work at any point ----------
-  if (/^(help|menu|\?)[.! ]*$/i.test(text)) return done(step.at === "setup" ? { at: "paused" } : step, [say.help(chat.profile)]);
+  if (/^(help|menu|\?)[.! ]*$/i.test(text)) return done(step.at === "setup" || step.at === "told" ? { at: "paused" } : step, [say.help(chat.profile)]);
   const visitWord = text.match(/^(?:my )?(?:next )?(?:doctor'?s? )?visit\b(?: is)?(?: on)?\s*(.*)$/i);
   if (visitWord && step.at !== "urgent") {
     const date = parseComingDate(visitWord[1], now);
@@ -182,6 +182,10 @@ export function handle(before: Chat, msg: Incoming): Result {
   }
 
   // ---------- health questions ----------
+  if (step.at === "told") {
+    if (isYes(text) || /^yes,? that'?s right[.! ]*$/i.test(text)) { chat.toldChecked = true; chat.profile = { ...chat.profile, ...chat.told }; return idle([]); }
+    if (isNo(text) || /^(something is wrong|not sure|i don'?t know)[.! ]*$/i.test(text)) { chat.toldChecked = true; return idle([say.toldWrong()]); }
+  }
   if (step.at === "setup") {
     const value = question(step.key).read(text);
     if (value !== undefined) { chat.profile = { ...chat.profile, [step.key]: value }; return idle([]); }
@@ -248,6 +252,8 @@ export function handle(before: Chat, msg: Incoming): Result {
 
   // Nothing is being checked: carry on with the health questions, then show how to send a reading.
   function idle(replies: Out[]): Result {
+    // What the child told us is checked with the parent once, before the questions it would answer.
+    if (chat.told && !chat.toldChecked && chat.profile.bp === undefined && chat.profile.diabetes === undefined) return done({ at: "told" }, [...replies, say.toldCheck(chat.child, chat.told)], []);
     const q = nextQuestion(chat.profile);
     if (q) return done({ at: "setup", key: q.key }, [...replies, q.ask], []);
     if (!chat.welcomed) { chat.welcomed = true; return done({ at: "ready" }, [...replies, say.ready(chat.parent, chat.child, chat.profile)], []); }
@@ -368,6 +374,7 @@ export function handle(before: Chat, msg: Incoming): Result {
     if (MEDICINE.test(t)) return done(step, [say.medicine()]);
     // Not understood: repeat the open question instead of losing the parent's place.
     if (step.at === "setup") return done(step, [question(step.key).ask]);
+    if (step.at === "told") return done(step, [say.toldCheck(chat.child, chat.told ?? {})]);
     if (["confirm", "food", "unit", "whose"].includes(step.at)) return ask(chat.queue);
     if (step.at === "retype") return done(step, [step.since ? say.retypeUrgent() : say.retype()]);
     if (step.at === "which-type") return done(step, [couldBeLow(step.value) ? say.whichTypeLow(step.value) : say.whichType(step.value)]);

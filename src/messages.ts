@@ -1,6 +1,6 @@
 // Every sentence the parent or child can see in a message lives here, so wording can be reviewed in one place.
 // DRAFT: not yet approved by a doctor. Buttons: at most 3, up to 20 characters (WhatsApp limit).
-import type { Profile } from "./profile.ts";
+import type { Profile, Told } from "./profile.ts";
 
 export type Out = { text: string; buttons?: string[] };
 
@@ -24,6 +24,11 @@ export const say = {
     text: `${child} will see every reading you send. If a reading needs quick action, ${mid(child)} may see it before you confirm the number.\n\nYou can stop this at any time. Type STOP.\n\nDo you agree?`,
     buttons: ["I agree", "I do not agree"],
   }),
+  toldCheck: (child: string, t: Told): Out => ({
+    text: `${child} told us:\n\n${[t.bp && `Hypertension (BP): ${t.bp === "yes" ? "Yes" : "No"}`, t.diabetes && `Diabetes (sugar): ${t.diabetes === "yes" ? "Yes" : "No"}`].filter(Boolean).join("\n")}\n\nIs that right?`,
+    buttons: ["Yes, that's right", "Something is wrong"],
+  }),
+  toldWrong: (): Out => ({ text: "Thank you for telling us. Let us ask you instead." }),
   questionsFirst: (): Out => ({ text: "Thank you. First, a few short questions about your health. They help us compare your readings with the right target." }),
   ready: (parent: string, child: string, p: Profile): Out => ({ text: `Thank you, ${parent}. You are all set.\n\n${how(p)}\n\nWe will ask you to check each number before we save it. ${child} will see it too.\n\nType HELP to see this again. If you feel very unwell, do not wait for us. Call 108.` }),
   help: (p: Profile): Out => ({ text: `If you feel very unwell, call 108 now.\n\n${how(p)}\n\nTo tell us your next doctor visit, type VISIT.\nTo stop, type STOP.\n\nFor any health question, please ask your doctor.` }),

@@ -121,7 +121,7 @@ test("whatever is typed: no saving without both agreements and a yes, and nothin
 });
 test("every message fits WhatsApp and avoids banned words", () => {
   const r = "sugar 110 mmol/L, before food", full = { bp: "yes", diabetes: "yes" } as const, name = "M".repeat(60);
-  const all = [say.notOpen(), say.needInvite(), say.agreeSave(name, name), say.agreeShare(name), say.questionsFirst(), say.ready(name, name, full), say.help(full), say.thanks(), say.fine(), say.unclear(full), say.declined(), say.stopped(name), say.stillStopped(), say.eraseCheck(), say.erased(), say.wrongPerson(), say.confirm(r), say.confirm(r, "12 Dec"), say.whichType(1), say.bottomMissing(1), say.food(), say.unit(), say.unitNotSure(), say.unlikely("x"), say.retype(), say.when(), say.whenUnclear(), say.saved(r), say.hba1cLater(), say.photoLater(), say.medicine(), say.visit(), say.visitCheck("x"), say.visitSaved("x", name), say.visitUnclear(), say.visitNone(), say.onTarget(r, "x"), say.checkTomorrow(r, "x", true), say.planVisit(r, "BP", 1, 2), say.doctorThisWeek(r), say.doctorTomorrow(r), say.askDoctorToCheck(r), say.closeToLow(r), say.afterLow(r), say.lowTwice(2), say.emergency(), say.needHelp(name), say.cannotCall(name), say.noted(), say.veryHighBp(r), say.veryHighBpSign(r), say.veryHighBpNoSign(r), say.lowBp(r), say.lowBpSign(r), say.lowBpNoSign(r), say.veryHighSugar(r), say.veryHighSugarSign(), say.veryHighSugarNoSign(r), say.lowSugar(r, true), say.lowSugarHospital(r), say.tookSugar(), say.recheck(), say.stillUnwell(), say.takeSugarAgain(), say.stayWithSomeone(name), say.retypeUrgent(), say.byMistake(), say.anySigns(), say.noSigns(full), say.distress(), say.whichTypeLow(62), say.whose(name), say.notTheirs(), say.savedOld(r, "12 Dec", true), say.lowSugar(r, true, true)];
+  const all = [say.notOpen(), say.needInvite(), say.agreeSave(name, name), say.agreeShare(name), say.questionsFirst(), say.ready(name, name, full), say.help(full), say.thanks(), say.fine(), say.unclear(full), say.declined(), say.stopped(name), say.stillStopped(), say.eraseCheck(), say.erased(), say.wrongPerson(), say.confirm(r), say.confirm(r, "12 Dec"), say.whichType(1), say.bottomMissing(1), say.food(), say.unit(), say.unitNotSure(), say.unlikely("x"), say.retype(), say.when(), say.whenUnclear(), say.saved(r), say.hba1cLater(), say.photoLater(), say.medicine(), say.visit(), say.visitCheck("x"), say.visitSaved("x", name), say.visitUnclear(), say.visitNone(), say.onTarget(r, "x"), say.checkTomorrow(r, "x", true), say.planVisit(r, "BP", 1, 2), say.doctorThisWeek(r), say.doctorTomorrow(r), say.askDoctorToCheck(r), say.closeToLow(r), say.afterLow(r), say.lowTwice(2), say.emergency(), say.needHelp(name), say.cannotCall(name), say.noted(), say.veryHighBp(r), say.veryHighBpSign(r), say.veryHighBpNoSign(r), say.lowBp(r), say.lowBpSign(r), say.lowBpNoSign(r), say.veryHighSugar(r), say.veryHighSugarSign(), say.veryHighSugarNoSign(r), say.lowSugar(r, true), say.lowSugarHospital(r), say.tookSugar(), say.recheck(), say.stillUnwell(), say.takeSugarAgain(), say.stayWithSomeone(name), say.retypeUrgent(), say.byMistake(), say.anySigns(), say.noSigns(full), say.distress(), say.whichTypeLow(62), say.whose(name), say.notTheirs(), say.savedOld(r, "12 Dec", true), say.lowSugar(r, true, true), say.toldCheck(name, { bp: "yes" }), say.toldWrong()];
   const source = readFileSync(new URL(import.meta.url), "utf8"); for (const key of Object.keys(say)) assert.ok(source.includes(`say.${key}(`), `say.${key} is not checked here`);
   for (const m of all) { assert.ok(m.text.length <= 1024, m.text); assert.ok((m.buttons ?? []).length <= 3); for (const b of m.buttons ?? []) assert.ok(b.length <= 20, b); assert.doesNotMatch(m.text, /\b(danger|dangerous|crisis|healthy|normal|safe|amma)\b/i); }
   for (const f of Object.values(tell)) assert.doesNotMatch((f as any)("Mom", "x", 1, 2), /\b(danger|dangerous|crisis|healthy|normal|safe)\b/i);
@@ -141,4 +141,28 @@ test("the child's page shows confirmed readings, targets, the visit and what to 
 });
 test("without health answers the child's page shows no target or verdict", () => {
   const v = view(setUp("Not sure", "Not sure", "Not sure", "Not sure").say("BP 136/84", "Yes")); assert.deepEqual(v.targets, {}); assert.equal(v.readings[0].result, "");
+});
+
+test("what the child told us is checked with the parent once, and only saved after their yes", () => {
+  const told = (t: object) => new Phone("Meena", "Arun", start, t).say("Hi", "I agree", "I agree");
+  const p = told({ bp: "yes", diabetes: "no" });
+  assert.match(p.last, /Arun told us:\n\nHypertension \(BP\): Yes\nDiabetes \(sugar\): No\n\nIs that right\?/); assert.deepEqual(p.buttons, ["Yes, that's right", "Something is wrong"]);
+  assert.equal(p.chat.profile.bp, undefined);
+  p.say("Yes, that's right"); assert.equal(p.chat.profile.bp, "yes"); assert.equal(p.chat.profile.diabetes, "no");
+  assert.match(p.last, /hypertension, or borderline/); // the details are still hers to give
+  p.say("Hypertension", "No", "64"); assert.match(p.last, /You are all set/); assert.doesNotMatch(p.last, /sugar 110/);
+
+  const wrong = told({ bp: "yes", diabetes: "yes" }).say("Something is wrong");
+  assert.match(wrong.last, /Let us ask you instead/); assert.match(wrong.last, /Has a doctor told you that you have hypertension/); assert.equal(wrong.chat.profile.bp, undefined);
+  assert.match(told({ diabetes: "yes" }).say("Not sure").last, /Let us ask you instead/);
+
+  // "Check with my parents" for both: no check, the usual questions.
+  assert.match(told({}).last, /Has a doctor told you that you have hypertension/);
+  // Only what the child answered is shown.
+  assert.doesNotMatch(told({ bp: "no" }).last, /Diabetes/);
+  // Urgent help still comes first, and a reading is still taken at this step.
+  assert.match(told({ bp: "yes" }).say("sugar 52").last, /\b52\b/);
+  assert.equal(told({ bp: "yes" }).say("BP 128/78", "Yes").saved.length, 1);
+  // Anything else asks again.
+  assert.match(told({ bp: "yes" }).say("hmm").last, /Arun told us/);
 });
