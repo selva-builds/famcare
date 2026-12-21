@@ -11,7 +11,7 @@
     "demo": "node app/serve.mjs",
     "designs": "node designs/serve.mjs",
     "site": "node site-src/serve.mjs",
-    "site:build": "node site-src/build.mjs --origin https://famcareapp.vercel.app --save https://fastidious-newt-945.convex.site/waitlist --contact selvaganesanwork@gmail.com"
+    "site:build": "node site-src/build.mjs --origin https://famcareapp.vercel.app --save https://fastidious-newt-945.convex.site/waitlist --contact selvaganesanwork@gmail.com --test https://watchful-chameleon-507.convex.site"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",
