@@ -1,6 +1,7 @@
 // Reading a photo. The AI only copies the numbers it can see. It never judges them: the fixed rules do that,
 // after the parent has confirmed the numbers, exactly as if they had typed them.
-export const PHOTO_MODEL = "claude-opus-5-5";
+// The small, low-cost model (about ₹0.05 a photo). It only copies numbers; the parent checks every one.
+export const PHOTO_MODEL = "claude-haiku-5-5";
 
 export const PHOTO_PROMPT = `This photo was sent to a health diary by an older adult in India. Copy what is printed on it. Do not judge or interpret any value.
 

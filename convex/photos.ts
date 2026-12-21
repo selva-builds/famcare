@@ -49,10 +49,9 @@ async function askAI(bytes: ArrayBuffer, mime: string): Promise<PhotoRead | null
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
   const data = base64(bytes), pdf = mime === "application/pdf";
   const type = (["image/jpeg", "image/png", "image/webp", "image/gif"].includes(mime) ? mime : "image/jpeg") as "image/jpeg";
-  const res = await client.beta.messages.create({
+  // Haiku has no backup model: if it declines, the parent is asked to type the numbers instead.
+  const res = await client.messages.create({
     model: PHOTO_MODEL, max_tokens: 4000,
-    // If the model declines, the request is tried on another model instead of failing.
-    betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
     output_config: { effort: "low", format: { type: "json_schema", schema: PHOTO_SCHEMA as unknown as Record<string, unknown> } },
     messages: [{ role: "user", content: [
       pdf ? { type: "document", source: { type: "base64", media_type: "application/pdf", data } } : { type: "image", source: { type: "base64", media_type: type, data } },
