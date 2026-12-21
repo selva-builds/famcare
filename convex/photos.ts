@@ -62,3 +62,12 @@ async function askAI(bytes: ArrayBuffer, mime: string): Promise<PhotoRead | null
   const text = res.content.find(b => b.type === "text");
   return text && text.type === "text" ? (JSON.parse(text.text) as PhotoRead) : null;
 }
+
+// For our own testing with made-up pictures only. Run by us:  npx convex run photos:tryPhoto '{"data":"<base64>","mime":"image/png"}'
+export const tryPhoto = internalAction({
+  args: { data: v.string(), mime: v.string() }, returns: v.any(),
+  handler: async (_ctx, { data, mime }) => {
+    try { return await askAI(Uint8Array.from(atob(data), c => c.charCodeAt(0)).buffer, mime); }
+    catch (e) { return { error: e instanceof Error ? `${e.name}: ${e.message}`.replace(/sk-ant-[\w-]+/g, "(hidden)").slice(0, 300) : "error" }; }
+  },
+});

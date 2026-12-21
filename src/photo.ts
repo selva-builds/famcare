@@ -20,7 +20,7 @@ export const PHOTO_SCHEMA = {
     kind: { type: "string", enum: ["bp_meter", "sugar_meter", "lab_report", "other"] },
     clear: { type: "boolean" },
     bp_top: n("integer"), bp_bottom: n("integer"), pulse: n("integer"),
-    sugar_value: n("number"), sugar_unit: { type: ["string", "null"], enum: ["mg/dL", "mmol/L", null] },
+    sugar_value: n("number"), sugar_unit: { anyOf: [{ type: "string", enum: ["mg/dL", "mmol/L"] }, { type: "null" }] },
     report_date: { type: ["string", "null"] },
     tests: { type: "array", items: { type: "object", additionalProperties: false, required: ["test", "value", "unit", "range_low", "range_high", "range_text"], properties: {
       test: { type: "string", enum: ["hba1c", "fasting", "after_food", "random"] }, value: { type: "number" }, unit: { type: "string" },
