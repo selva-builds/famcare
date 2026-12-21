@@ -27,7 +27,7 @@ export function childView(chat: Chat, saved: Saved[], notes: StoredNote[], now: 
   const sorted = [...saved].sort((a, b) => a.takenOn.localeCompare(b.takenOn) || (a.takenAt ?? "").localeCompare(b.takenAt ?? ""));
   const readings = sorted.map(s => {
     const r = s.reading, number = r.type === "bp" ? undefined : mgdl(r);
-    return { type: r.type, date: s.takenOn, time: s.takenAt ? time(s.takenAt) : "", shown: describe(r).replace(/^(BP|sugar) /, ""), result: result(s, t), how: s.takenAt ? "Typed and confirmed" : "Sent later, confirmed",
+    return { type: r.type, date: s.takenOn, time: s.takenAt ? time(s.takenAt) : "", shown: describe(r).replace(/^(BP|sugar) /, ""), result: result(s, t), how: `${s.source === "photo" ? "Photo" : s.takenAt ? "Typed" : "Sent later"}, confirmed`,
       ...(r.type === "bp" ? { top: r.top, bottom: r.bottom } : { food: r.food ?? "unknown", ...(number === undefined ? {} : { value: Math.round(number) }) }) };
   });
   const kindOf = (r: { type: string; food?: string }) => (r.type === "bp" ? "bp" : r.food);

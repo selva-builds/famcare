@@ -14,6 +14,7 @@
     "site:build": "node site-src/build.mjs --origin https://famcareapp.vercel.app --save https://fastidious-newt-945.convex.site/waitlist --contact selvaganesanwork@gmail.com"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
     "convex": "^1.52.0"
   },
   "devDependencies": {

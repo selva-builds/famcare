@@ -21,15 +21,16 @@ type Step =
   | { at: "visit" } | { at: "visit-check"; date: string };
 
 // A reading waiting for "yes". `sentAt` is when the parent sent it. `takenOn` is set only when it is from an earlier time.
-export type Pending = { reading: Reading; sentAt: string; takenOn?: string; helped?: boolean; whose?: boolean; others?: boolean };
+export type Pending = { reading: Reading; sentAt: string; takenOn?: string; helped?: boolean; whose?: boolean; others?: boolean; photo?: boolean };
 export type Chat = {
   parent: string; child: string; step: Step; queue: Pending[]; profile: Profile; told?: Told; toldChecked?: boolean;
   lastAt?: string; welcomed?: boolean; visit?: string; visitAsked?: boolean; visitAdvisedOn?: string;
   low?: { at: string; round: number };
   reminders?: "off"; remindedOn?: string; readingRemindedOn?: string; visitReminded?: string;
 };
-export type Incoming = { text?: string; hasPhoto?: boolean; now: Date; past?: Past[] };
-export type Saved = { reading: Reading; takenOn: string; takenAt?: string; savedAt: string; source: "typed"; takenJustNow: boolean };
+// fromPhoto: the text was read from a photo by the AI. It still has to be confirmed like typed numbers.
+export type Incoming = { text?: string; hasPhoto?: boolean; fromPhoto?: boolean; now: Date; past?: Past[] };
+export type Saved = { reading: Reading; takenOn: string; takenAt?: string; savedAt: string; source: "typed" | "photo"; takenJustNow: boolean };
 export type Note = { level: "now" | "today" | "week" | "info"; text: string; rule?: RuleId; confirmed: boolean };
 export type Timer = { kind: "no-reply" | "recheck" | "expire"; since: string; minutes: number };
 export type Result = { chat: Chat; replies: Out[]; save: Saved[]; notes: Note[]; timers: Timer[]; erase?: boolean };
@@ -317,7 +318,7 @@ export function handle(before: Chat, msg: Incoming): Result {
   function saveFirst(): Result {
     const [first, ...rest] = chat.queue, r = first.reading, shown = describe(r), sentOn = indiaDate(new Date(first.sentAt));
     const past = msg.past ?? [], takenOn = first.takenOn ?? sentOn;
-    save.push({ reading: r, takenOn, ...(first.takenOn ? {} : { takenAt: first.sentAt }), savedAt: nowIso, source: "typed", takenJustNow: !first.takenOn });
+    save.push({ reading: r, takenOn, ...(first.takenOn ? {} : { takenAt: first.sentAt }), savedAt: nowIso, source: first.photo ? "photo" : "typed", takenJustNow: !first.takenOn });
     if (first.takenOn && urgentKind(r) && first.takenOn >= inDays(now, -7)) {
       const date = niceDate(first.takenOn, now), kind = urgentKind(r)!; note("today", tell.old(chat.parent, shown, date), undefined, true);
       return ask(rest, [say.savedOld(shown, date, kind.startsWith("low"))]);
@@ -356,7 +357,7 @@ export function handle(before: Chat, msg: Incoming): Result {
     // While one reading is being checked, a newly typed one of the same kind replaces it. A different kind waits its turn.
     const midReading = ["confirm", "retype", "food", "unit", "when", "urgent", "paused", "signs", "whose"].includes(step.at);
     const replaces = midReading && (step.at === "retype" || readings.some(x => x.type === chat.queue[0]?.reading.type));
-    const added = readings.map(reading => ({ reading, sentAt: nowIso, ...(takenOn ? { takenOn } : {}), ...extra }));
+    const added = readings.map(reading => ({ reading, sentAt: nowIso, ...(takenOn ? { takenOn } : {}), ...(msg.fromPhoto ? { photo: true } : {}), ...extra }));
     return ask([...added, ...(replaces ? chat.queue.slice(1) : chat.queue)], replies);
   }
   function fromText(t: string): Result {

@@ -65,6 +65,9 @@ export const say = {
   remindersOff: (): Out => ({ text: "Okay. We will not send reminders. You can still send readings any time. To get reminders again, type REMINDERS ON." }),
   remindersOn: (): Out => ({ text: "Okay. We will send a gentle reminder if we have not had a reading for a few days, and the day before a doctor visit." }),
   hba1cLater: (): Out => ({ text: "We cannot save HbA1c yet. Please keep the report. We will tell you when this is ready." }),
+  photoReading: (): Out => ({ text: "Thank you. We are reading your photo. This takes a few seconds." }),
+  photoRead: (): Out => ({ text: "We read these numbers from your photo. Please check them carefully." }),
+  photoUnclear: (): Out => ({ text: `Sorry, we could not read the numbers clearly. Please type them.\n\n${example}` }),
   photoLater: (): Out => ({ text: `We cannot read photos yet. Please type the numbers.\n\n${example}` }),
   medicine: (): Out => ({ text: "Please ask your doctor before you change any medicine. We cannot advise on medicines or doses.\n\nUntil you speak to them, follow your prescription. If you feel very unwell, call 108." }),
 

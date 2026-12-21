@@ -1,7 +1,8 @@
 // Plain functions for WhatsApp messages: no database and no network, so they can be tested on their own.
 import type { Out } from "../src/messages.ts";
 
-export type Incoming = { id: string; from: string; text: string; hasPhoto: boolean; sentAt: number; tapOf?: string };
+// photoId: where to download the photo or PDF from (Telegram file id, or WhatsApp media id). photoMime: its type.
+export type Incoming = { id: string; from: string; text: string; hasPhoto: boolean; sentAt: number; tapOf?: string; photoId?: string; photoMime?: string };
 
 // A short fingerprint of a question, carried inside its buttons, so we know which question a tap belongs to.
 export function fingerprint(text: string): string {
@@ -43,6 +44,7 @@ export function readMessages(body: any, numberId: string | undefined): Incoming[
         id: m.id, from: m.from,
         text: String(m.text?.body ?? tap?.title ?? m.image?.caption ?? m.document?.caption ?? "").slice(0, 1000),
         hasPhoto: m.type === "image" || m.type === "document", sentAt: Number(m.timestamp) * 1000,
+        ...(m.image?.id || m.document?.id ? { photoId: String(m.image?.id ?? m.document?.id), photoMime: String(m.image?.mime_type ?? m.document?.mime_type ?? "image/jpeg") } : {}),
         ...(tapOf === undefined ? {} : { tapOf }),
       });
     }

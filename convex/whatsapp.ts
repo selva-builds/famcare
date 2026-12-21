@@ -5,6 +5,8 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { handle, newChat, onTimer, type Chat, type Result } from "../src/conversation.ts";
 import { say, tell, type Out } from "../src/messages.ts";
 import { mayTakeReadings, RULES_VERSION } from "../src/rules.ts";
+import { DISTRESS, signsIn } from "../src/words.ts";
+import { meterText, type PhotoRead } from "../src/photo.ts";
 import { callTelegram } from "./telegram";
 import { isTelegram, toTelegram } from "./telegramFormat";
 import { openAfter, readTap, toWhatsApp } from "./whatsappFormat";
@@ -14,7 +16,7 @@ const out = v.object({ text: v.string(), buttons: v.optional(v.array(v.string())
 
 // One message in, from WhatsApp or Telegram ("from" starts with "tg:"): work out the reply, save what the parent confirmed, then send the replies.
 export const receive = internalMutation({
-  args: { id: v.string(), from: v.string(), text: v.string(), hasPhoto: v.boolean(), sentAt: v.number(), tapOf: v.optional(v.string()), codeHash: v.optional(v.string()) },
+  args: { id: v.string(), from: v.string(), text: v.string(), hasPhoto: v.boolean(), sentAt: v.number(), tapOf: v.optional(v.string()), codeHash: v.optional(v.string()), photoId: v.optional(v.string()), photoMime: v.optional(v.string()) },
   returns: v.null(),
   handler: async (ctx, m) => {
     // Meta can deliver the same message again for up to 7 days. Handle it once.
@@ -35,6 +37,12 @@ export const receive = internalMutation({
     }
     const past = await ctx.db.query("readings").withIndex("by_family", q => q.eq("family", row.family)).order("desc").take(300);
     const now = new Date(m.sentAt > 0 ? Math.min(m.sentAt, Date.now()) : Date.now());
+    // A photo is read by the AI in the background. Anything worrying written with it is answered at once instead.
+    const chat = JSON.parse(row.state) as Chat;
+    if (m.hasPhoto && m.photoId && env.ANTHROPIC_API_KEY && sharing(chat) && !signsIn(text) && !DISTRESS.test(text)) {
+      await ctx.scheduler.runAfter(0, internal.photos.read, { chat: row._id, to: row.phone, photoId: m.photoId, photoMime: m.photoMime ?? "image/jpeg", caption: text, sentAt: now.getTime() });
+      await reply([say.photoReading()]); return null;
+    }
     await keep(ctx, row, handle(JSON.parse(row.state) as Chat, { text: readTap(text, m.tapOf, row.open), hasPhoto: m.hasPhoto, now, past }), now);
     return null;
   },
@@ -48,6 +56,26 @@ export const timer = internalMutation({
     const row = await ctx.db.get("chats", chat), now = new Date();
     const r = row && onTimer(JSON.parse(row.state) as Chat, { kind, since }, now);
     if (row && r) await keep(ctx, row, r, now);
+    return null;
+  },
+});
+
+const sharing = (chat: Chat) => !["new", "agree-save", "agree-share", "stopped"].includes(chat.step.at);
+
+// What the AI read from a photo. Numbers go through the chat exactly like typed ones, so the parent confirms them first.
+export const photoDone = internalMutation({
+  args: { chat: v.id("chats"), read: v.union(v.null(), v.any()), caption: v.string(), sentAt: v.number() },
+  returns: v.null(),
+  handler: async (ctx, { chat: id, read, caption, sentAt }) => {
+    const row = await ctx.db.get("chats", id);
+    if (!row) return null;
+    const chat = JSON.parse(row.state) as Chat;
+    if (!sharing(chat)) return null; // they stopped while we were reading
+    const text = read ? meterText(read as PhotoRead, caption) : undefined;
+    if (!text) { await ctx.scheduler.runAfter(0, internal.whatsapp.send, { to: row.phone, replies: [say.photoUnclear()] }); return null; }
+    const past = await ctx.db.query("readings").withIndex("by_family", q => q.eq("family", row.family)).order("desc").take(300), now = new Date(sentAt);
+    const r = handle(chat, { text, fromPhoto: true, now, past });
+    await keep(ctx, row, { ...r, replies: [say.photoRead(), ...r.replies] }, now);
     return null;
   },
 });

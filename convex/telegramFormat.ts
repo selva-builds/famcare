@@ -26,7 +26,9 @@ export function readUpdate(body: any): (Incoming & { tapId?: string }) | undefin
     return { ...base, text: title, hasPhoto: false, sentAt: 0, tapOf: data.split("-")[0], tapId: String(tap.id) };
   }
   const image = /^(image\/|application\/pdf)/.test(String(m.document?.mime_type ?? ""));
-  return { ...base, text: plain(String(m.text ?? m.caption ?? "").slice(0, 1000)), hasPhoto: Array.isArray(m.photo) || image, sentAt: Number(m.date) * 1000 || 0 };
+  // Telegram sends a photo in several sizes, smallest first. The largest is easiest to read.
+  const file = Array.isArray(m.photo) ? { photoId: String(m.photo.at(-1)?.file_id ?? ""), photoMime: "image/jpeg" } : image ? { photoId: String(m.document.file_id ?? ""), photoMime: String(m.document.mime_type) } : {};
+  return { ...base, text: plain(String(m.text ?? m.caption ?? "").slice(0, 1000)), hasPhoto: Array.isArray(m.photo) || image, sentAt: Number(m.date) * 1000 || 0, ...(file.photoId ? file : {}) };
 }
 
 export function toTelegram(address: string, out: Out) {
