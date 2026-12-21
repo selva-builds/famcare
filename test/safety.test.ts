@@ -40,7 +40,7 @@ test("a reading sent with a warning sign is held, then checked", () => {
 test("unclear symptoms get one question", () => {
   for (const t of ["very weak", "feeling giddy", "sweating and shaking", "not feeling well"]) { const r = after(t); assert.match(r.last, /Do you have any of these now\?/, t); }
   assert.match(after("very weak", "Yes").last, /^Call 108 now/); assert.match(after("very weak", "No").last, /call your doctor today/);
-  assert.match(after("BP 128/78 feeling dizzy", "No").last, /I have BP 128\/78/);
+  assert.match(after("BP 128/78 feeling dizzy", "No").last, /Thank you\. BP 128\/78/);
   assert.match(after("BP 190/120", "I feel dizzy").last, /Call 108 now\. Say/);
   assert.match(after("sugar 62", "I took sugar", "Yes", "still shaking").last, /Do you have|teaspoons/);
 });
@@ -54,10 +54,10 @@ test("'ok' is not 'I took sugar', and is not agreement", () => {
 });
 test("doses are not readings", () => {
   for (const t of ["insulin 10 units", "took 2 tablets", "took metformin 500", "should I take 2 pills"]) assert.match(after(t).last, /ask your doctor/i, t);
-  assert.match(after("sugar 140 before food insulin 10 units").last, /I have sugar 140/);
+  assert.match(after("sugar 140 before food insulin 10 units").last, /Thank you\. Sugar 140/);
 });
 test("a second reading does not silently replace a different first one", () => {
-  const p = ready(); p.say("BP 128/78", "sugar 110 before food", "Yes"); assert.match(p.last, /I have BP 128\/78/); p.say("Yes"); assert.equal(p.saved.length, 2);
+  const p = ready(); p.say("BP 128/78", "sugar 110 before food", "Yes"); assert.match(p.last, /Thank you\. BP 128\/78/); p.say("Yes"); assert.equal(p.saved.length, 2);
   const q = ready(); q.say("BP 128/78", "BP 138/88", "Yes"); assert.equal(q.saved.length, 1);
 });
 test("dates people really type", () => {
@@ -69,7 +69,7 @@ test("an old reading that was very low or high is saved with advice", () => {
 });
 test("another person's reading is not saved as the parent's", () => {
   const r = after("my husband's BP 150/90"); assert.match(r.last, /Whose reading/); r.p.say("Someone else's"); assert.equal(r.p.saved.length, 0); assert.match(r.p.last, /not saved/);
-  assert.match(after("my husband's BP 150/90", "Mine").last, /I have BP 150\/90/);
+  assert.match(after("my husband's BP 150/90", "Mine").last, /Thank you\. BP 150\/90/);
   assert.equal(after("husband sugar 62").at, "urgent", "help first");
 });
 test("the visit question names the weekday", () => { assert.match(after("visit 28 Dec").last, /[A-Z][a-z]+day, 28 Dec/); });

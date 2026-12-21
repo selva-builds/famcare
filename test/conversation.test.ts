@@ -58,7 +58,7 @@ test("18.0 asks for the unit and rejects an unlikely one", () => {
 test("unit not sure saves nothing", () => assert.deepEqual(talk(["sugar 7.8", "Not sure", "yes"], agreed()).saved, []));
 test("BP and sugar in one message are confirmed one by one", () => {
   const r = talk(["bp 120/80 sugar 140 before food", "yes"], agreed());
-  assert.deepEqual(r.readings, [bp(120, 80)]); assert.match(r.last, /sugar 140/);
+  assert.deepEqual(r.readings, [bp(120, 80)]); assert.match(r.last, /sugar 140/i);
   assert.deepEqual(talk(["yes"], r.chat).readings, [sugar(140, "before")]);
 });
 test("taken earlier keeps its own date", () => {

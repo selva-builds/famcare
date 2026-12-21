@@ -143,7 +143,7 @@ export function handle(before: Chat, msg: Incoming): Result {
     return done(chat.step, [say.agreeSave(chat.parent, invitedBy())]);
   }
   if (chat.step.at === "agree-share") {
-    if (isYes(text) && !OK.test(text)) return idle(nextQuestion(chat.profile) ? [say.questionsFirst()] : []);
+    if (isYes(text) && !OK.test(text)) return idle(nextQuestion(chat.profile) ? [say.questionsFirst(chat.parent)] : []);
     if (isNo(text)) return done({ at: "stopped" }, [say.declined()]);
     return done(chat.step, [say.agreeShare(chat.child)]);
   }
@@ -412,7 +412,9 @@ export function handle(before: Chat, msg: Incoming): Result {
     if (step.at === "unwell") return done(step, [say.stillUnwell()]);
     if (step.at === "paused" && chat.queue.length) return ask(chat.queue);
     if (step.at === "paused" && (nextQuestion(chat.profile) || !chat.welcomed)) return idle([]);
-    if (isYes(t) || isNo(t) || /^(thanks?|thank you|hi|hello|good (morning|evening|night))\b/i.test(t)) return done({ at: "ready" }, [say.thanks()]);
+    // "You are welcome" only answers a thank-you; a greeting or a stray yes/no keeps the usual reply.
+    if (/^(thanks?|thank you|thank u|thx)\b/i.test(t)) return done({ at: "ready" }, [say.welcome()]);
+    if (isYes(t) || isNo(t) || /^(hi|hello|good (morning|evening|night))\b/i.test(t)) return done({ at: "ready" }, [say.thanks()]);
     if (saysFine(t)) return done({ at: "ready" }, [say.fine()]);
     return done({ at: "ready" }, [say.unclear(chat.profile)]);
   }
