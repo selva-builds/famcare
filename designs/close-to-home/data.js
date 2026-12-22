@@ -24,7 +24,7 @@
   const chats = {
     consent: { label: "Agreeing", note: "Two separate questions. If Mom says no to either one, FamCare does not start.", messages: [agreeSave, me("I agree"), agreeShare, me("I agree"), { from: "famcare", text: "Thank you, Meena. Now a few short questions, so we compare your readings with the right target for you.\n\n\"Not sure\" is always a fine answer." }, { from: "famcare", text: "Has a doctor told you that you have hypertension (BP)?", buttons: ["Yes", "No", "Not sure"] }] },
     typed: { label: "Typing a reading", note: "Nothing is saved until Mom says yes.", messages: [me("BP 136/84"), { from: "famcare", text: "Thank you. BP 136/84, taken just now.\n\nIs that right?", ...ask }, me("Yes"), { from: "famcare", text: "Saved: BP 136/84. Thank you for checking." }] },
-    photo: { label: "Sending a photo", note: "Planned. Reading photos is not built yet.", draft: true, messages: [{ from: "parent", photo: true, text: "136/84" }, { from: "famcare", text: "We read your BP as 136/84.\n\nIs this the number on your meter now?", ...ask }, me("Yes"), { from: "famcare", text: "Saved: BP 136/84. Thank you for checking." }] },
+    photo: { label: "Sending a photo", note: "Your parent can send a photo of the meter. FamCare reads the numbers, and your parent checks them before anything is saved.", messages: [{ from: "parent", photo: true, text: "136/84" }, { from: "famcare", text: "We read these numbers from your photo. Please check them carefully." }, { from: "famcare", text: "Thank you. BP 136/84, taken just now.\n\nIs that right?", ...ask }, me("Yes"), { from: "famcare", text: "Saved: BP 136/84. Thank you for checking." }] },
     unclear: { label: "When it’s unclear", note: "FamCare asks. It never guesses.", messages: [me("124"), { from: "famcare", text: "Is 124 your BP or your sugar?", buttons: ["BP", "Sugar"] }, me("Sugar"), { from: "famcare", text: "Was this sugar reading before food or after food?", buttons: ["Before food", "After food", "Not sure"] }, me("Before food"), { from: "famcare", text: "Thank you. Sugar 124 mg/dL, before food, taken just now.\n\nIs that right?", ...ask }, me("Yes"), { from: "famcare", text: "Saved: sugar 124 mg/dL, before food. Thank you for checking." }] },
   };
 
@@ -50,7 +50,7 @@
     ["Who can see the readings?", "Your parent agrees to share with you by name, and can stop at any time by typing STOP. We’re still deciding how long readings are kept after someone stops. We’ll tell families before they start."],
     ["Does a doctor check the readings?", "No. No doctor looks at readings inside FamCare. The page shows readings beside guideline targets. It won’t suggest what to do until a doctor has approved those messages. Your parent keeps seeing their own doctor."],
     ["Will it warn me in an emergency?", "Please don’t rely on it for that. FamCare shows what your parent has sent. It does not watch over them, and it is not an emergency service. In an emergency, call 108."],
-    ["Where is AI used?", "Only to read photos of meters, and lab reports, once that part is ready. Your parent confirms what it read. AI does not decide what a reading means."],
+    ["Where is AI used?", "Only to read photos of meters and lab reports. Your parent confirms what it read. AI does not decide what a reading means."],
     ["Can I use it today?", "Not yet. We’re still building it, and will begin with a few families. Signing up does not start the service."],
   ];
   globalThis.FAM = { today, faq, parent: "Mom", targets, chats, scenarios, shift };

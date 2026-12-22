@@ -16,7 +16,7 @@ const title = "Go beyond “I’m fine.” See weeks of Mom or Dad’s BP and su
 const share = `<meta name="description" content="${about}"><meta property="og:type" content="website"><meta property="og:site_name" content="FamCare"><meta property="og:title" content="${title}"><meta property="og:description" content="${about}"><meta property="og:url" content="${origin}/"><meta property="og:image" content="${origin}/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">`;
 const page = (from, to, pairs = []) => write(to, links(swap(readFileSync(join(B, from), "utf8"), [['<html lang="en">', '<html lang="en" data-live>'], ['<link rel="icon" href="data:,">', icon], ...pairs])));
 const index = ['<meta name="robots" content="noindex">', share];
-page("index.html", "index.html", [index, ["or suggest changing medicines.</p></footer>", 'or suggest changing medicines. <a href="privacy.html">How we use your details</a></p></footer>']]);
+page("index.html", "index.html", [index, ['<a class="btn" href="join.html">Sign up</a></section>', '<a class="btn" href="join.html">Sign up</a><p><a href="add.html">Already invited? Add your parent</a></p></section>'], ["or suggest changing medicines.</p></footer>", 'or suggest changing medicines. <a href="privacy.html">How we use your details</a></p></footer>']]);
 page("join.html", "signup.html", [index, [/data-save="[^"]+"/.exec(readFileSync(join(B, "join.html"), "utf8"))[0], `data-save="${save}"`], ["</body></html>", foot]]);
 page("health.html", "sample.html");
 page("setup.html", "invite.html", [["Invite your parent | FamCare", "After you invite your parent | FamCare sample"], ["</body></html>", foot]]);
