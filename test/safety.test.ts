@@ -85,3 +85,11 @@ test("anything less than plainly well still gets help", () => {
   assert.match(after("HELP").last, /^If you feel very unwell, call 108 now/);
   assert.match(after("BP 128/78", "Yes", "I feel dizzy").last, /Do you have any of these now/, "feeling ill is never mistaken for a visit date");
 });
+
+test("'fit' meaning well is not read as fits (seizures); real fits still are", async () => {
+  const { signsIn, saysFine } = await import("../src/words.ts");
+  for (const t of ["I am fit and fine", "I am fit", "fit and healthy", "keeping fit", "Fit"]) assert.notEqual(signsIn(t), "hard", t);
+  for (const t of ["I am fit and fine", "I am fit", "fit"]) assert.ok(saysFine(t), t);
+  for (const t of ["she had a fit", "having fits", "fits", "he is fitting", "Mom had fits"]) assert.equal(signsIn(t), "hard", t);
+  assert.doesNotMatch(after("I am fit and fine").last, /108/);
+});

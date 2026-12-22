@@ -6,7 +6,7 @@ const BREATHE = "brea?th\\w*";
 const HARD = new RegExp([
   "chest (is )?(pain\\w*|hurt\\w*|tight\\w*|heav\\w*|pressure)", "(pain|tightness|heaviness|pressure) (in|on) (my |the |his |her )?chest",
   `(can'?t|cannot|can not|unable to|trouble|difficulty|hard to|not able to|problem) (in )?(${BREATHE}|swallow\\w*|wak\\w*|speak\\w*|talk\\w*|see\\w*)`, `${BREATHE} (problem|trouble|difficulty)`, "breathless\\w*", "short(ness)? of breath",
-  "(not|isn'?t|won'?t|doesn'?t|stopped) (waking|wake|responding|respond|breathing)", "faint(ed|ing)\\b", "collapsed", "passed out", "unc?ons?c\\w*", "\\bfits?\\b", "seizures?",
+  "(not|isn'?t|won'?t|doesn'?t|stopped) (waking|wake|responding|respond|breathing)", "faint(ed|ing)\\b", "collapsed", "passed out", "unc?ons?c\\w*", "\\bfits\\b", "\\b(a|had|having|got|get|gets) (a )?fit\\b", "\\bfitting\\b", "seizures?",
   "sudden(ly)? weak\\w*", "(weak\\w*|numb\\w*) (in|on|of) (my |the |his |her |one |left |right )*(arm|leg|hand|face|side)", "face (is )?droop\\w*", "slurred", "(vision|sight) (is )?(gone|lost)",
   "(severe|worst|very bad) headache", "confused", "heart attack", "\\bstroke\\b", "paralys\\w*",
 ].join("|"), "i");
@@ -24,7 +24,8 @@ export const DISTRESS = /\b(suicid\w*|kill (my ?self)|want to die|end my life|do
 export const TOOK_SUGAR = /^(yes,? )?(i )?(have |just )*(took|taken|had|ate|drank)( it| (some |the |3 |three )*(teaspoons? (of )?)?(sugar|glucose|sweets?|juice)( now| water)?)?[.! ]*$|^done[.! ]*$/i;
 
 // "I am doing well", "my readings are normal". The whole message must say so: "fine but dizzy" or "not fine" never counts.
-const WELL = "(very |quite |really |all |perfectly |absolutely )*(well|fine|good|ok|okay|normal|great|alright|all right)";
+// "fit" here means well ("I am fit and fine"). Seizures are "fits", "a fit" or "fitting", caught above.
+const WELL = "(very |quite |really |all |perfectly |absolutely )*(well|fine|good|ok|okay|normal|great|alright|all right|fit)";
 const FINE = new RegExp(`^((i am|i'm|im|i feel|my (bp|sugar|health|readings?|numbers?) (is|are)|everything( is|'s)?|it is|it's|all|we are) )?(also )?(doing |feeling |keeping )?${WELL}( now| today| only| thanks| thank you)*$`, "i");
 const WARM = /^([\u{1F44D}\u{1F64F}\u{1F60A}\u{1F642}\u{2764}\u{FE0F}\u{1F3FB}-\u{1F3FF}]+|(thanks?|thank you)( so much| very much)?)$/u;
 const FILLER = /^(yes|no|hi|hello|thanks|thank you|ok|okay)$/i;
