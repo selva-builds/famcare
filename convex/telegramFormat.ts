@@ -1,5 +1,5 @@
 // Plain functions for Telegram messages: no database and no network, so they can be tested on their own.
-import type { Out } from "../src/messages.ts";
+import { MENU, type Out } from "../src/messages.ts";
 import { scramble } from "./secrets.ts";
 import { fingerprint, type Incoming } from "./whatsappFormat.ts";
 
@@ -33,6 +33,8 @@ export function readUpdate(body: any): (Incoming & { tapId?: string }) | undefin
 
 export function toTelegram(address: string, out: Out) {
   const base = { chat_id: Number(address.slice(3)), text: out.text, link_preview_options: { is_disabled: true } };
-  if (!out.buttons) return base;
+  // The BP / Sugar / Report buttons stay under the typing box until replaced. Telegram allows one set per message,
+  // so they ride on messages without question buttons, and stay put while those questions are asked.
+  if (!out.buttons) return out.menu ? { ...base, reply_markup: { keyboard: [MENU.map(text => ({ text }))], resize_keyboard: true, is_persistent: true } } : base;
   return { ...base, reply_markup: { inline_keyboard: out.buttons.map((text, i) => [{ text, callback_data: `${fingerprint(out.text)}-${i}` }]) } };
 }

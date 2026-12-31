@@ -16,14 +16,16 @@ type Step =
   | { at: "which-type"; value: number; since?: string } | { at: "bottom"; top: number }
   | { at: "signs" } | { at: "whose" }
   | { at: "unit" } | { at: "food" } | { at: "confirm" } | { at: "when"; checked?: boolean }
-  | { at: "retype"; since?: string; was?: string }
+  | { at: "retype"; since?: string; was?: string; tries?: number } // tries: unclear replies so far. A second one lets go.
+  | { at: "expect"; kind: Pick }                                    // the parent tapped BP, Sugar or Report
   | { at: "urgent"; kind: UrgentKind; since: string; again?: boolean }
   | { at: "recheck"; since: string } | { at: "unwell" }
   | { at: "visit" } | { at: "visit-check"; date: string }
   | { at: "report"; report: Report };
 
 // A reading waiting for "yes". `sentAt` is when the parent sent it. `takenOn` is set only when it is from an earlier time.
-export type Pending = { reading: Reading; sentAt: string; takenOn?: string; helped?: boolean; whose?: boolean; others?: boolean; photo?: boolean };
+// askDate: typed with a date we could not use, so "When was it taken?" is asked before it is read back.
+export type Pending = { reading: Reading; sentAt: string; takenOn?: string; helped?: boolean; whose?: boolean; others?: boolean; photo?: boolean; askDate?: boolean };
 export type Chat = {
   parent: string; child: string; step: Step; queue: Pending[]; profile: Profile; told?: Told; toldChecked?: boolean;
   lastAt?: string; welcomed?: boolean; visit?: string; visitAsked?: boolean; visitAdvisedOn?: string;
@@ -41,6 +43,19 @@ export type Result = { chat: Chat; replies: Out[]; save: Saved[]; notes: Note[];
 // The languages a parent can choose. Only English messages exist so far: Tamil is saved so we know who is waiting for it.
 export type Lang = "en" | "ta";
 export const newChat = (parent: string, child: string, told?: Told, lang?: Lang): Chat => ({ parent, child, step: { at: "new" }, queue: [], profile: {}, ...(told && Object.keys(told).length ? { told } : {}), ...(lang ? { lang } : {}) });
+
+// BP, Sugar or Report: a tap on the buttons under the typing box, or the word typed alone ("sugar", "I want to send BP").
+type Pick = "bp" | "sugar" | "report";
+const SEND = "^(i want to |i'?d like to |i would like to |let me |can i |please )?(send |add |enter |upload |share |give )?(my |a |the |your )?";
+const PICKS: [Pick, RegExp][] = [
+  ["bp", new RegExp(`${SEND}(bp|b\\.p\\.?|blood pressure)( reading| value| number)?[.! ]*$`, "i")],
+  ["sugar", new RegExp(`${SEND}(sugar|blood sugar|glucose|sugar level)( reading| value| number| level)?[.! ]*$`, "i")],
+  ["report", new RegExp(`${SEND}(report|blood (test )?report|lab report|test report|blood test( results?)?)[.! ]*$`, "i")],
+];
+const pickIn = (t: string) => PICKS.find(([, re]) => re.test(t))?.[0];
+const GREETING = /^(start|hi+|hello|hey|hai|vanakkam|namaste|good (morning|afternoon|evening|night))\b/i;
+// The buttons start with a picture ("🩺 BP"). It is left out before the words are read.
+const withoutIcon = (t: string) => t.replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, "");
 
 const STOP = /^(please )?(stop|unsubscribe)( it| now| please| messages| messaging| famcare)?[.! ]*$/i;
 const OK = /^ok(ay)?[.! ]*$/i; // polite, but not a yes to anything important
@@ -70,7 +85,27 @@ export function niceDate(date: string, now: Date): string {
 }
 
 const longDate = (date: string, now: Date) => `${new Intl.DateTimeFormat("en-IN", { weekday: "long", timeZone: "UTC" }).format(new Date(date + "T00:00:00Z"))}, ${niceDate(date, now)}`;
-const NUMERIC = /(?<![\d/])(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?(?![\d/])/; // day first, as in India. A BP never looks like this: its numbers are bigger.
+// Day first, as in India: "28/12", "28/12/2026". A BP never looks like this: its numbers are bigger.
+// A dot only counts after "on" ("on 2.11") or with a year ("2.11.2026"), so "sugar 5.6" and "HbA1c 7.2" stay numbers.
+const NUMERIC = /(?<![\d/.])(?:(?<=\b[Oo][Nn]\s+)|(?=\d{1,2}\/)|(?=\d{1,2}\.\d{1,2}\.\d{4}))(\d{1,2})[/.](\d{1,2})(?:[/.](\d{4}))?(?![\d/]|\.\d)/;
+
+// The first "day/month" that could be a date: day 1 to 31, month 1 to 12. "86/54" or "95/65" is a BP, never a date.
+const dayMonth = (d: string, mo: string) => Number(d) >= 1 && Number(d) <= 31 && Number(mo) >= 1 && Number(mo) <= 12;
+const numericDate = (text: string) => [...text.matchAll(new RegExp(NUMERIC.source, "g"))].find(m => dayMonth(m[1], m[2]));
+// True when the text holds something written as a date, such as "28 Dec", "28/12" or "31 Feb", even an impossible one.
+const looksDated = (text: string) => DAY_MONTH.test(text) || numericDate(text) !== undefined;
+const TYPO_DAYS = 31; // a date this close on the wrong side is treated as a mistake, not as another year
+// A day and month typed without a year: of last year, this year and next year, the one nearest to today.
+// "past": a reading date. A date only weeks ahead is a typo (undefined); one far ahead means last year.
+// "coming": a visit date. A date only weeks back is a typo, or a visit that already happened (undefined); one long past means next year.
+function nearestYear(month: number, day: number, now: Date, way: "past" | "coming"): string | undefined {
+  const today = indiaDate(now), y = Number(today.slice(0, 4)), gap = (d: string) => Math.abs(Date.parse(d) - Date.parse(today));
+  const all = [y - 1, y, y + 1].map(year => build(year, month, day)).filter((d): d is string => d !== undefined);
+  const near = [...all].sort((a, b) => gap(a) - gap(b))[0];
+  if (!near) return undefined;
+  if (way === "past") return near <= today ? near : near <= inDays(now, TYPO_DAYS) ? undefined : all.filter(d => d <= today).at(-1);
+  return near >= today ? near : near >= inDays(now, -TYPO_DAYS) ? undefined : all.find(d => d > today);
+}
 
 // Returns YYYY-MM-DD, or undefined when unclear, impossible or in the future.
 export function parsePastDate(text: string, now: Date): string | undefined {
@@ -78,12 +113,11 @@ export function parsePastDate(text: string, now: Date): string | undefined {
   if (/\btoday\b/i.test(text)) return today;
   if (/\b(yesterday|last night)\b/i.test(text)) return inDays(now, -1);
   const ago = text.match(/\b(\d{1,2}) days? (ago|back)\b/i); if (ago) return inDays(now, -Number(ago[1]));
-  const w = text.match(DAY_MONTH), m = w ?? text.match(NUMERIC);
+  const w = text.match(DAY_MONTH), m = w ?? numericDate(text);
   if (!m) return undefined;
   const month = w ? MONTHS.indexOf(m[2].slice(0, 3).toLowerCase()) : Number(m[2]) - 1, day = Number(m[1]);
-  const year = m[3] ? Number(m[3]) : Number(today.slice(0, 4));
-  let date = build(year, month, day);
-  if (date && date > today && !m[3]) date = build(year - 1, month, day); // "28 Dec" typed in January means last year
+  if (!m[3]) return nearestYear(month, day, now, "past"); // "28 Dec" typed in January means last year
+  const date = build(Number(m[3]), month, day);
   return date && date <= today ? date : undefined;
 }
 
@@ -96,14 +130,12 @@ export function parseComingDate(text: string, now: Date): string | undefined {
   if (!w && !n) return undefined;
   const day = Number((w ?? n)![1]), month = w ? MONTHS.indexOf(w[2].slice(0, 3).toLowerCase()) : Number(n![2]) - 1, typed = (w ?? n)![3];
   if (month < 0 || month > 11) return undefined;
-  const year = typed ? Number(typed) : Number(today.slice(0, 4));
-  let date = build(year, month, day);
-  if (!typed && (!date || date < today)) date = build(year + 1, month, day);
+  const date = typed ? build(Number(typed), month, day) : nearestYear(month, day, now, "coming");
   return date && date >= today && date <= inDays(now, 366) ? date : undefined;
 }
 
 export function handle(before: Chat, msg: Incoming): Result {
-  const text = plain(msg.text ?? ""), now = msg.now, nowIso = now.toISOString(), today = indiaDate(now);
+  const text = plain(msg.text ?? ""), bare = withoutIcon(text), now = msg.now, nowIso = now.toISOString(), today = indiaDate(now);
   const chat: Chat = { ...before, profile: { ...before.profile }, lastAt: nowIso };
   // A reading nobody confirmed for a day is dropped, so a late "yes" cannot save it.
   if (chat.queue.length && before.lastAt && minutes(before.lastAt, now) >= HOLD_HOURS * 60) { chat.queue = []; if (!["stopped", "new"].includes(chat.step.at)) chat.step = { at: "paused" }; }
@@ -143,7 +175,11 @@ export function handle(before: Chat, msg: Incoming): Result {
     return done(chat.step, [say.agreeSave(chat.parent, invitedBy())]);
   }
   if (chat.step.at === "agree-share") {
-    if (isYes(text) && !OK.test(text)) return idle(nextQuestion(chat.profile) ? [say.questionsFirst(chat.parent)] : []);
+    if (isYes(text) && !OK.test(text)) {
+      const toCheck = chat.told && !chat.toldChecked && chat.profile.bp === undefined && chat.profile.diabetes === undefined;
+      if (toCheck) return idle([say.questionsFirstTold(chat.parent, chat.child)]);
+      return idle(nextQuestion(chat.profile) ? [say.questionsFirst(chat.parent)] : [say.ready(chat.parent, chat.child, chat.profile)]);
+    }
     if (isNo(text)) return done({ at: "stopped" }, [say.declined()]);
     return done(chat.step, [say.agreeShare(chat.child)]);
   }
@@ -169,6 +205,10 @@ export function handle(before: Chat, msg: Incoming): Result {
     if (lang) { chat.lang = lang; chat.step = { at: "paused" }; return chat.queue.length ? ask(chat.queue, [say.langSaved(lang)]) : idle([say.langSaved(lang)]); }
   }
   if (/^(help|menu|\?)[.! ]*$/i.test(text)) return done(["setup", "told", "report", "lang"].includes(step.at) ? { at: "paused" } : step, [say.help(chat.profile)]);
+  // A tap on BP, Sugar or Report starts that kind of reading. A number not yet confirmed is dropped, as with "Wrong number".
+  const pick = pickIn(bare);
+  if (pick && ["ready", "paused", "expect", "confirm", "food", "unit", "when", "visit", "visit-check"].includes(step.at) || pick && step.at === "retype" && !step.since)
+    return done({ at: "expect", kind: pick! }, [pick === "bp" ? say.askBp() : pick === "sugar" ? say.askSugar() : say.askReport()], []);
   const visitWord = text.match(/^(?:my )?(?:next )?(?:doctor'?s? )?visit\b(?: is)?(?: on)?\s*(.*)$/i);
   if (visitWord && step.at !== "urgent") {
     const date = parseComingDate(visitWord[1], now);
@@ -238,12 +278,15 @@ export function handle(before: Chat, msg: Incoming): Result {
     if (isNo(text)) return done({ at: "retype" }, [say.retype()]);
   }
   if (step.at === "when") {
-    const date = parsePastDate(text, now);
+    const date = parsePastDate(text, now) ?? (/^(just now|right now|now|this (morning|afternoon|evening)|tonight|aaj|abhi)$/i.test(bare) ? indiaDate(now) : undefined);
     if (date && !parseReadings(withoutDate(text)).readings.length) {
-      chat.queue = [{ ...chat.queue[0], takenOn: date }, ...chat.queue.slice(1)];
+      // The date also goes on the other readings typed in that same dated message (they are marked askDate).
+      const same = chat.queue[0].askDate;
+      chat.queue = chat.queue.map((p, i) => (i === 0 || (same && p.askDate && !p.takenOn) ? { ...p, takenOn: date } : p));
       return step.checked ? saveFirst() : ask(chat.queue);
     }
-    if (!parseReadings(text).readings.length) return done(step, [say.whenUnclear()]);
+    if (/^(not sure|don.?t know|dont know|no idea|don.?t remember|i don.?t know)\b/i.test(text)) return ask(chat.queue.slice(1), [say.whenNotSure()]);
+    if (!parseReadings(looksDated(text) ? withoutDate(text) : text).readings.length) return done(step, [say.whenUnclear()]);
   }
   if (step.at === "food") {
     const food = findFood(text) ?? (/^before$/i.test(text) ? "before" : /^after$/i.test(text) ? "after" : /not sure/i.test(text) ? "unknown" : undefined);
@@ -258,14 +301,16 @@ export function handle(before: Chat, msg: Incoming): Result {
     }
   }
   if (step.at === "which-type") {
-    if (/^(bp|blood pressure)$/i.test(text)) return done({ at: "bottom", top: step.value }, [say.bottomMissing(step.value)]);
-    if (/^sugar$/i.test(text)) return take([{ type: "sugar", value: step.value, ...(step.value >= 36 ? { unit: "mg/dL" as const } : {}) }]);
+    if (/^(bp|blood pressure)$/i.test(bare)) return done({ at: "bottom", top: step.value }, [say.bottomMissing(step.value)]);
+    if (/^sugar$/i.test(bare)) return take([{ type: "sugar", value: step.value, ...(step.value >= 36 ? { unit: "mg/dL" as const } : {}) }]);
   }
   if (step.at === "bottom" && /^\d+(\.\d+)?$/.test(text)) {
     const bottom = Number(text);
     if (bpIsLikely(step.top, bottom)) return take([{ type: "bp", top: step.top, bottom }]);
     return done({ at: "retype" }, [say.unlikely(`${step.top}/${bottom}`)]);
   }
+  if (step.at === "expect" && step.kind !== "report" && /\d/.test(text) && !/\b(bp|b\.p|blood pressure|pressure|sugar|glucose|fasting|pp)\b/i.test(text))
+    return fromText(`${step.kind === "bp" ? "BP" : "sugar"} ${text}`); // "140" after tapping Sugar means sugar 140
   return fromText(text);
 
   // ==================== helpers ====================
@@ -295,6 +340,7 @@ export function handle(before: Chat, msg: Incoming): Result {
     if (signs) return done({ at: "paused" }, [], queue); // getting help comes first. The number is kept and asked about later.
     if (soft && !lowLately()) return done({ at: "signs" }, [...replies, say.anySigns()], queue);
     if (next.whose) return done({ at: "whose" }, [...replies, say.whose(chat.parent)], queue);
+    if (next.askDate && !next.takenOn) return done({ at: "when" }, [...replies, say.when()], queue);
     const r = next.reading;
     if (r.type === "sugar" && typeof r.value === "number" && !r.unit) return done({ at: "unit" }, [...replies, say.unit()], queue);
     if (r.type === "sugar" && !r.food) {
@@ -373,19 +419,31 @@ export function handle(before: Chat, msg: Incoming): Result {
     return done({ at: "ready" }, [reply], []);
   }
 
-  function withoutDate(t: string) { return t.replace(DAY_MONTH, " ").replace(NUMERIC, " ").replace(/\b(yesterday|today|last night|\d{1,2} days? (ago|back))\b/gi, " "); }
-  function take(readings: Reading[], takenOn?: string, replies: Out[] = [], extra: Partial<Pending> = {}): Result {
+  function dropFirst(reply: Out): Result { const rest = chat.queue.slice(1); return rest.length ? ask(rest, [reply]) : done({ at: "ready" }, [reply], []); }
+  function withoutDate(t: string) { const nd = numericDate(t); return (nd ? t.slice(0, nd.index) + " " + t.slice(nd.index! + nd[0].length) : t).replace(DAY_MONTH, " ").replace(/\b(yesterday|today|last night|\d{1,2} days? (ago|back))\b/gi, " "); }
+  function withNew(readings: Reading[], takenOn?: string, extra: Partial<Pending> = {}): Pending[] {
     // While one reading is being checked, a newly typed one of the same kind replaces it. A different kind waits its turn.
     const midReading = ["confirm", "retype", "food", "unit", "when", "urgent", "paused", "signs", "whose"].includes(step.at);
     const replaces = midReading && (step.at === "retype" || readings.some(x => x.type === chat.queue[0]?.reading.type));
     const added = readings.map(reading => ({ reading, sentAt: nowIso, ...(takenOn ? { takenOn } : {}), ...(msg.fromPhoto ? { photo: true } : {}), ...extra }));
-    return ask([...added, ...(replaces ? chat.queue.slice(1) : chat.queue)], replies);
+    // While "When was it taken?" is waiting, the reading being dated stays first; another kind waits behind it.
+    if (step.at === "when" && !replaces && chat.queue.length) return [chat.queue[0], ...added, ...chat.queue.slice(1)];
+    return [...added, ...(replaces ? chat.queue.slice(1) : chat.queue)];
+  }
+  function take(readings: Reading[], takenOn?: string, replies: Out[] = [], extra: Partial<Pending> = {}): Result {
+    return ask(withNew(readings, takenOn, extra), replies);
   }
   function fromText(t: string): Result {
     const past = /\btoday\b/i.test(t) ? undefined : parsePastDate(t, now);
-    const { readings, issues, others } = parseReadings(past ? withoutDate(t) : t), issue = issues[0];
+    // A date we could not use (in the future, or a few weeks off) must not quietly become "just now".
+    const badDate = !past && !/\btoday\b/i.test(t) && looksDated(t);
+    const { readings, issues, others } = parseReadings(past || badDate ? withoutDate(t) : t), issue = issues[0];
     if (issue?.issue === "unlikely") return done({ at: "retype" }, [say.unlikely(issue.text)]); // nothing from an unclear message is used
     const before = issues.some(i => i.issue === "hba1c") ? [say.hba1cLater()] : [];
+    if (readings.length && badDate && !readings.some(r => urgentKind(r) !== undefined)) {
+      const extra = { ...(others ? { others } : {}), ...(someoneElse(t, chat.parent) ? { whose: true } : {}) };
+      return take(readings, undefined, before, { ...extra, askDate: true });
+    }
     if (readings.length) return take(readings, past, before, { ...(others ? { others } : {}), ...(someoneElse(t, chat.parent) ? { whose: true } : {}) });
     if (issue?.issue === "which-type") {
       if (!couldBeLow(issue.value)) return done({ at: "which-type", value: issue.value }, [say.whichType(issue.value)]);
@@ -403,7 +461,13 @@ export function handle(before: Chat, msg: Incoming): Result {
     if (step.at === "lang") return done(step, [say.langAsk()]);
     if (step.at === "report") return done(step, [say.reportCheck(step.report, niceDate(step.report.date, now))]);
     if (["confirm", "food", "unit", "whose"].includes(step.at)) return ask(chat.queue);
-    if (step.at === "retype") return done(step, [step.since ? say.retypeUrgent() : say.retype()]);
+    if (step.at === "retype") {
+      if (step.since) return done(step, [say.retypeUrgent()]); // after an urgent number, keep asking: the child is told if no reply comes
+      // A greeting, or a second unclear reply, lets go of the wrong number instead of asking again and again.
+      if (GREETING.test(t)) return dropFirst(say.hi(chat.parent, true));
+      if ((step.tries ?? 0) >= 1) return dropFirst(say.retypeDropped());
+      return done({ ...step, tries: (step.tries ?? 0) + 1 }, [say.retype()]);
+    }
     if (step.at === "which-type") return done(step, [couldBeLow(step.value) ? say.whichTypeLow(step.value) : say.whichType(step.value)]);
     if (step.at === "bottom") return done(step, [say.bottomMissing(step.top)]);
     if (step.at === "visit-check") return done(step, [say.visitCheck(longDate(step.date, now))]);
@@ -414,7 +478,8 @@ export function handle(before: Chat, msg: Incoming): Result {
     if (step.at === "paused" && (nextQuestion(chat.profile) || !chat.welcomed)) return idle([]);
     // "You are welcome" only answers a thank-you; a greeting or a stray yes/no keeps the usual reply.
     if (/^(thanks?|thank you|thank u|thx)\b/i.test(t)) return done({ at: "ready" }, [say.welcome()]);
-    if (isYes(t) || isNo(t) || /^(hi|hello|good (morning|evening|night))\b/i.test(t)) return done({ at: "ready" }, [say.thanks()]);
+    if (GREETING.test(t)) return done({ at: "ready" }, [say.hi(chat.parent)]);
+    if (isYes(t) || isNo(t)) return done({ at: "ready" }, [say.thanks()]);
     if (saysFine(t)) return done({ at: "ready" }, [say.fine()]);
     return done({ at: "ready" }, [say.unclear(chat.profile)]);
   }

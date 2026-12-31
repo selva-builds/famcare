@@ -9,7 +9,8 @@ export type Profile = {
 };
 
 // What the child said when inviting. "Check with my parents" is simply left out. Never saved as the parent's answer until they confirm it.
-export type Told = { bp?: "yes" | "no"; diabetes?: "yes" | "no" };
+// What the child knows. Each part is left out when they chose "Not sure".
+export type Told = { bp?: "yes" | "no"; diabetes?: "yes" | "no"; diabetesType?: "1" | "2"; insulin?: "yes" | "no"; kidneyHeart?: "yes" | "no"; age?: number };
 
 export const isYes = (t: string) => /^(yes|y|yeah|yep|ok|okay|correct|right|i agree|agree)[.! ]*$/i.test(t);
 export const isNo = (t: string) => /^(no|n|nope|wrong|wrong number|not correct|i do not agree|don'?t agree)[.! ]*$/i.test(t);

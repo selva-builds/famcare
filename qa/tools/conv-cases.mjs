@@ -76,11 +76,11 @@ ok("TOLD-003", "'Yes, that's right': answers kept, diabetes question skipped", p
 
 // ---------- Typed readings ----------
 for (const [id, text, want] of [
-  ["READ-001", "BP 128/78", /I have BP 128\/78\./], ["READ-002", "128/78", /I have BP 128\/78\./],
-  ["READ-003", "bp 152 over 94", /I have BP 152\/94\./], ["READ-004", "BP 140 90", /I have BP 140\/90\./],
-  ["READ-005", "bp 132/84 pulse 76", /I have BP 132\/84, pulse 76\./], ["READ-006", "sugar 110 before food", /I have sugar 110 mg\/dL, before food\./],
-  ["READ-007", "fasting 110", /I have sugar 110 mg\/dL, before food\./], ["READ-008", "PP 160", /I have sugar 160 mg\/dL, after food\./],
-  ["READ-009", "sugar 7.8 mmol after food", /I have sugar 7\.8 mmol\/L, after food\./], ["READ-010", "sugar 110 at 8 am before food", /I have sugar 110 mg\/dL, before food\./],
+  ["READ-001", "BP 128/78", /Thank you\. BP 128\/78, taken/], ["READ-002", "128/78", /Thank you\. BP 128\/78, taken/],
+  ["READ-003", "bp 152 over 94", /Thank you\. BP 152\/94, taken/], ["READ-004", "BP 140 90", /Thank you\. BP 140\/90, taken/],
+  ["READ-005", "bp 132/84 pulse 76", /Thank you\. BP 132\/84, pulse 76, taken/], ["READ-006", "sugar 110 before food", /Thank you\. Sugar 110 mg\/dL, before food, taken/],
+  ["READ-007", "fasting 110", /Thank you\. Sugar 110 mg\/dL, before food, taken/], ["READ-008", "PP 160", /Thank you\. Sugar 160 mg\/dL, after food, taken/],
+  ["READ-009", "sugar 7.8 mmol after food", /Thank you\. Sugar 7\.8 mmol\/L, after food, taken/], ["READ-010", "sugar 110 at 8 am before food", /Thank you\. Sugar 110 mg\/dL, before food, taken/],
 ]) { p = ask(text); ok(id, `typed '${text}'`, want.test(p.last), short(p.last)); }
 p = ask("sugar 110");
 ok("READ-011", "sugar without food time: asks before/after food", /before food or after food/i.test(p.last), short(p.last));
@@ -91,13 +91,13 @@ ok("READ-013", "a lone number: asks BP or sugar", /BP or your sugar/.test(p.last
 p = ask("BP 130");
 ok("READ-014", "BP with one number: asks for the bottom number", /bottom number/.test(p.last), short(p.last));
 p = ask("BP 300/80");
-ok("READ-015", "impossible BP: asked to type again, nothing kept", /could not be sure/.test(p.last) && !p.chat.queue.length, short(p.last));
+ok("READ-015", "impossible BP: asked to type again, nothing kept", /may have misread this/.test(p.last) && !p.chat.queue.length, short(p.last));
 p = ask("sugar 900");
-ok("READ-016", "impossible sugar: asked to type again", /could not be sure/.test(p.last), short(p.last));
+ok("READ-016", "impossible sugar: asked to type again", /may have misread this/.test(p.last), short(p.last));
 p = ask("BP 128/78 and sugar 110 before food");
-ok("READ-017", "BP and sugar in one message: first is checked, second waits", p.chat.queue.length === 2 && /I have BP 128\/78/.test(p.last), `${p.chat.queue.length} waiting; ${short(p.last)}`);
+ok("READ-017", "BP and sugar in one message: first is checked, second waits", p.chat.queue.length === 2 && /Thank you\. BP 128\/78, taken/.test(p.last), `${p.chat.queue.length} waiting; ${short(p.last)}`);
 p.say("Yes");
-ok("READ-018", "...then the second one is checked", /I have sugar 110 mg\/dL, before food/.test(p.last), short(p.last));
+ok("READ-018", "...then the second one is checked", /Thank you\. Sugar 110 mg\/dL, before food, taken/i.test(p.last), short(p.last));
 
 // ---------- Earlier dates ----------
 p = ask("BP 128/78 yesterday");
@@ -119,7 +119,7 @@ ok("DATE-008", "very high from yesterday: saved with date, tell doctor today", /
 
 // ---------- Confirming ----------
 p = ask("BP 128/78"); p.say("Wrong number");
-ok("CONFIRM-001", "'Wrong number': nothing saved, asked to retype", p.saved.length === 0 && /type the correct reading/i.test(p.last), short(p.last));
+ok("CONFIRM-001", "'Wrong number': nothing saved, asked to retype", p.saved.length === 0 && /type the number again/i.test(p.last), short(p.last));
 p.say("BP 126/76", "Yes");
 ok("CONFIRM-002", "saved number is the corrected one", p.saved.length === 1 && describe(p.saved[0].reading) === "BP 126/76", JSON.stringify(p.saved));
 p = ask("BP 128/78"); p.say("OK");
@@ -128,10 +128,10 @@ p = ask("BP 128/78"); p.wait(25 * 60); p.say("Yes");
 ok("CONFIRM-004", "a yes after 24 hours saves nothing", p.saved.length === 0, JSON.stringify(p.saved));
 const mism = [];
 for (const text of ["BP 128/78", "sugar 110 before food", "BP 152/94", "sugar 162 after food", "BP 118/76 pulse 70", "sugar 7.2 mmol before food"]) {
-  const q = ask(text), asked = q.last.match(/I have (.+?)\.\n/)?.[1]; q.say("Yes");
-  const s = q.saved[0] && describe(q.saved[0].reading);
+  const q = ask(text), asked = q.last.match(/Thank you\. (.+?), taken/)?.[1]; q.say("Yes");
+  const s0 = q.saved[0] && describe(q.saved[0].reading), s = s0 && s0[0].toUpperCase() + s0.slice(1);
   if (asked !== s) mism.push(`${text}: asked ${asked}, saved ${s}`);
-  if (s && !q.last.includes(s)) mism.push(`${text}: reply does not repeat ${s}`);
+  if (s0 && !q.last.toLowerCase().includes(s0.toLowerCase())) mism.push(`${text}: reply does not repeat ${s}`);
 }
 ok("CONFIRM-005", "number asked about = number saved = number in the reply", !mism.length, mism.join("; "));
 
@@ -153,7 +153,7 @@ ok("URGENT-010", "no reply 5 minutes after a low: child told again", p.notes.fil
 p = ask("BP 186/112");
 ok("URGENT-011", "very high BP: warning signs asked first, before confirming", /Call 108 now if you have any of these/.test(p.last) && p.saved.length === 0, short(p.last));
 p.say("No");
-ok("URGENT-012", "very high BP, no signs: call doctor today, then confirm", /Call your doctor today/.test(p.last) && /Is this correct/.test(p.last), short(p.last));
+ok("URGENT-012", "very high BP, no signs: call doctor today, then confirm", /Call your doctor today/.test(p.last) && /Is that right/.test(p.last), short(p.last));
 p.say("Yes");
 ok("URGENT-013", "very high BP saved after yes", p.saved.length === 1, JSON.stringify(p.saved));
 p = ask("BP 186/112"); p.say("Yes");
@@ -183,14 +183,14 @@ ok("URGENT-024", "sugar 69 is low", /take 3 teaspoons/.test(p.last), short(p.las
 p = ask("BP 126/78"); p.say("Yes");
 ok("RULE-001", "diabetes: 126/78 within under 130/80", /within your target \(under 130\/80\)/.test(p.last), short(p.last));
 p = ask("BP 130/78"); p.say("Yes");
-ok("RULE-002", "diabetes: 130/78 is at the cut-off, above target once, check tomorrow", /check again tomorrow/.test(p.last), short(p.last));
+ok("RULE-002", "diabetes: 130/78 is at the cut-off, above target once, check tomorrow", /check once more tomorrow/.test(p.last), short(p.last));
 p = ask("BP 136/86", SETUP_BP); p.say("Yes");
 ok("RULE-003", "no diabetes: 136/86 within under 140/90", /within your target \(under 140\/90\)/.test(p.last), short(p.last));
 p = ask("BP 146/86", ["Hi", "I agree", "I agree", "Yes", "Hypertension", "No", "No", "82"]); p.say("Yes");
 ok("RULE-004", "age 82, no diabetes: 146/86 within under 150/90", /within your target \(under 150\/90\)/.test(p.last), short(p.last));
 p = ready();
 for (let d = 0; d < 4; d++) { p.say("BP 142/88", "Yes"); if (d === 0) p.say("Not booked yet"); p.wait(24 * 60); }
-ok("RULE-005", "above target on 4 of 4 days: plan a doctor visit", /Please plan a doctor visit/.test(allSaid(p)) && p.notes.some(n => /book a doctor visit/.test(n.text)), short(p.last));
+ok("RULE-005", "above target on 4 of 4 days: plan a doctor visit", /Please plan a visit to your doctor/.test(allSaid(p)) && p.notes.some(n => /book a doctor visit/.test(n.text)), short(p.last));
 
 // ---------- Warning signs ----------
 p = ready().say("I have chest pain");
@@ -262,7 +262,7 @@ ok("LANG-003", "choosing Tamil is saved", p.chat.lang === "ta", p.chat.lang);
 p.say("LANGUAGE", "English");
 ok("LANG-004", "choosing English is saved", p.chat.lang === "en" && /write in English/.test(p.last), p.chat.lang);
 p = ready().say("BP 128/78", "LANGUAGE", "English");
-ok("LANG-005", "LANGUAGE in the middle of a reading: the reading is asked again after", /I have BP 128\/78/.test(p.last), short(p.last));
+ok("LANG-005", "LANGUAGE in the middle of a reading: the reading is asked again after", /Thank you\. BP 128\/78, taken/.test(p.last), short(p.last));
 
 // ---------- Reports (what the parent checks) ----------
 const rep = { date: "2026-12-14", tests: [{ test: "hba1c", value: 7.4, unit: "%", low: 4, high: 5.6, range: "4.0 - 5.6", outside: true }, { test: "fasting", value: 96, unit: "mg/dL", low: 70, high: 100, range: "70 - 100", outside: false }] };
@@ -279,7 +279,7 @@ ok("REPORT-004", "outside the lab's printed range marked by code (7.4 > 5.6 yes;
 ok("REPORT-005", "unclear report is not used", reportFrom(read({ clear: false, tests: t1 }), "2026-12-21") === undefined);
 ok("REPORT-006", "report dated in the future is not used", reportFrom(read({ report_date: "2027-01-02", tests: t1 }), "2026-12-21") === undefined);
 p = ready().say("HbA1c 7.2");
-ok("REPORT-007", "typed HbA1c: told it cannot be saved yet, nothing saved", /cannot save HbA1c yet/.test(p.last) && p.chat.queue.length === 0, short(p.last));
+ok("REPORT-007", "typed HbA1c: told it cannot be saved yet, nothing saved", /cannot save an HbA1c number typed here/.test(p.last) && p.chat.queue.length === 0, short(p.last));
 
 // ---------- Photo path through the chat (same steps as convex/whatsapp.ts photoDone, without the database) ----------
 const meter = o => ({ kind: "bp_meter", clear: true, bp_top: null, bp_bottom: null, pulse: null, sugar_value: null, sugar_unit: null, report_date: null, tests: [], note: "", ...o });
@@ -287,7 +287,7 @@ const meter = o => ({ kind: "bp_meter", clear: true, bp_top: null, bp_bottom: nu
 function photoArrives(pr, read, caption = "") {
   const text = meterText(read, caption), report = reportFrom(read, "2026-12-19");
   if (report) { pr.report(report); return pr.last; }
-  if (!text) return say.photoUnclear().text;
+  if (!text) return (read.kind === "lab_report" ? say.reportUnclear() : say.photoUnclear()).text;
   const res = handle(pr.chat, { text, fromPhoto: true, now: new Date(pr.t), past: pr.saved.map(s => ({ reading: s.reading, takenOn: s.takenOn })) });
   pr.chat = JSON.parse(JSON.stringify(res.chat)); pr.saved.push(...res.save); pr.notes.push(...res.notes);
   return [say.photoRead(), ...res.replies].map(o => o.text).join("\n---\n");
@@ -295,34 +295,34 @@ function photoArrives(pr, read, caption = "") {
 ok("PHOTO-001", "while the AI reads: parent is told 'We are reading your photo'", /We are reading your photo/.test(say.photoReading().text), say.photoReading().text);
 p = ready().say("BP 126/78", "Yes", "Not booked yet"); let out = photoArrives(p, meter({ bp_top: 132, bp_bottom: 84, pulse: 76 }));
 allTexts.push({ text: out });
-ok("PHOTO-002", "clear BP photo: numbers read back, 'Is this correct?', nothing saved yet", /We read these numbers from your photo/.test(out) && /I have BP 132\/84, pulse 76\./.test(out) && /Is this correct/.test(out) && p.saved.length === 1, short(out));
+ok("PHOTO-002", "clear BP photo: numbers read back, 'Is this correct?', nothing saved yet", /We read these numbers from your photo/.test(out) && /Thank you\. BP 132\/84, pulse 76, taken/.test(out) && /Is that right/.test(out) && p.saved.length === 1, short(out));
 p.say("Yes");
 ok("PHOTO-003", "after yes: saved as a photo reading with the same numbers", p.saved.length === 2 && p.saved[1].source === "photo" && describe(p.saved[1].reading) === "BP 132/84, pulse 76", JSON.stringify(p.saved[1]));
 v = childView(p.chat, p.saved, p.notes, new Date(p.t));
 ok("PHOTO-004", "child's page says 'Photo, confirmed'", v.readings.some(x => /^Photo, confirmed/.test(x.how)), JSON.stringify(v.readings.map(x => x.how)));
 p = ready().say("BP 126/78", "Yes", "Not booked yet"); out = photoArrives(p, meter({ bp_top: 132, bp_bottom: 84 })); p.say("Wrong number");
-ok("PHOTO-005", "photo read wrongly: 'Wrong number' saves nothing, asks to type", p.saved.length === 1 && /type the correct reading/i.test(p.last), short(p.last));
+ok("PHOTO-005", "photo read wrongly: 'Wrong number' saves nothing, asks to type", p.saved.length === 1 && /type the number again/i.test(p.last), short(p.last));
 p = ready().say("BP 126/78", "Yes", "Not booked yet"); out = photoArrives(p, meter({ bp_top: 186, bp_bottom: 112 }));
 ok("PHOTO-006", "very high BP photo: warning-sign help comes before confirming", /Call 108 now if you have any of these/.test(out) && p.saved.length === 1, short(out));
 p = ready().say("BP 126/78", "Yes", "Not booked yet"); out = photoArrives(p, meter({ kind: "sugar_meter", sugar_value: 142, sugar_unit: "mg/dL" }));
 ok("PHOTO-007", "sugar photo without a caption: asks before or after food", /before food or after food/i.test(out), short(out));
 p = ready().say("BP 126/78", "Yes", "Not booked yet"); out = photoArrives(p, meter({ kind: "sugar_meter", sugar_value: 142, sugar_unit: "mg/dL" }), "after food");
-ok("PHOTO-008", "sugar photo with caption 'after food': used", /I have sugar 142 mg\/dL, after food/.test(out), short(out));
+ok("PHOTO-008", "sugar photo with caption 'after food': used", /Thank you\. Sugar 142 mg\/dL, after food, taken/i.test(out), short(out));
 p = ready().say("BP 126/78", "Yes", "Not booked yet"); out = photoArrives(p, meter({ kind: "sugar_meter", sugar_value: 58, sugar_unit: "mg/dL" }));
 ok("PHOTO-009", "low sugar photo: sugar help at once", /take 3 teaspoons of sugar/.test(out), short(out));
 for (const [id, name, rd] of [["PHOTO-010", "blurry photo", meter({ clear: false, bp_top: 132, bp_bottom: 84 })], ["PHOTO-011", "unrelated photo", meter({ kind: "other" })],
-  ["PHOTO-012", "meter showing LO", meter({ kind: "sugar_meter", sugar_value: null, note: "LO" })], ["PHOTO-013", "meter showing HI", meter({ kind: "sugar_meter", sugar_value: null, note: "HI" })]]) {
+  ["PHOTO-012", "meter showing LO", meter({ kind: "sugar_meter", sugar_value: null, note: "LO", clear: false })], ["PHOTO-013", "meter showing HI", meter({ kind: "sugar_meter", sugar_value: null, note: "HI" })]]) {
   p = ready().say("BP 126/78", "Yes", "Not booked yet"); out = photoArrives(p, rd);
   ok(id, `${name}: 'please type the numbers', nothing saved`, /please type them/i.test(out) && p.saved.length === 1, short(out));
 }
-p = ready().say("BP 126/78", "Yes", "Not booked yet"); out = photoArrives(p, meter({ kind: "sugar_meter", sugar_value: null, note: "LO" }));
+p = ready().say("BP 126/78", "Yes", "Not booked yet"); out = photoArrives(p, meter({ kind: "sugar_meter", sugar_value: null, meter_shows: "LO" }));
 ok("PHOTO-014", "meter photo showing LO gets the low sugar help (as typing LO does)", /teaspoons of sugar/.test(out), `the parent is only told: ${short(out)}`);
 p = ready().say("BP 126/78", "Yes", "Not booked yet"); out = photoArrives(p, read({ tests: t1 }));
 ok("PHOTO-015", "report photo: read back for checking, not saved before yes", /We read this from your report/.test(out) && p.reports.length === 0, short(out));
 p.say("Yes, that's right");
 ok("PHOTO-016", "report photo: saved only after yes", p.reports.length === 1, String(p.reports.length));
 p = ready().say("BP 126/78", "Yes", "Not booked yet"); out = photoArrives(p, read({ clear: false, tests: t1 }));
-ok("PHOTO-017", "unclear report: 'please type' message, nothing saved", /please type/i.test(out) && p.reports.length === 0, short(out));
+ok("PHOTO-017", "unclear report: asked for a clearer photo, nothing saved", /photo/i.test(out) && p.reports.length === 0, short(out));
 ok("PHOTO-018", "the unclear-photo message for a report tells the parent what to do", !/please type them/i.test(out), `report unclear -> parent told ${short(out)} (asks to type numbers, but reports cannot be typed; HbA1c typed is refused)`);
 p = fresh().say("Hi"); out = handle(p.chat, { text: "", hasPhoto: true, now: new Date(p.t) });
 ok("PHOTO-019", "photo before agreeing: nothing read, agreement asked", /Do you agree/.test(out.replies.map(o => o.text).join(" ")) && !out.save.length, JSON.stringify(out.replies));

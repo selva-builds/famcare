@@ -22,3 +22,6 @@
 .steps{padding-left:1.3em}.steps li{margin-bottom:28px}.steps h3{font-size:1.25rem;margin-bottom:6px}
 .copyrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.copyrow code{word-break:break-all;border:1px solid #c9a2b1;padding:8px 10px;border-radius:6px;font-size:.95rem;max-width:100%}
 @media (max-width:760px){#add{grid-column:1/13}}
+
+/* Add your parent: one block per parent */
+.parent{border:0;border-top:1px solid #e4d3d9;padding:24px 0 0;margin:8px 0 8px}.parent>legend{padding:0;margin-bottom:12px}.parent>legend h2{margin:0}

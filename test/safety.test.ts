@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Practice } from "../src/practice.ts";
-import { parsePastDate } from "../src/conversation.ts";
+import { parsePastDate, parseComingDate } from "../src/conversation.ts";
 
 const SETUP = ["Hi", "I agree", "I agree", "Yes", "Hypertension", "Yes", "Type 2", "No", "No", "64"];
 const ready = () => { const p = new Practice(); p.say(...SETUP); return p; };
@@ -60,9 +60,18 @@ test("a second reading does not silently replace a different first one", () => {
   const p = ready(); p.say("BP 128/78", "sugar 110 before food", "Yes"); assert.match(p.last, /Thank you\. BP 128\/78/); p.say("Yes"); assert.equal(p.saved.length, 2);
   const q = ready(); q.say("BP 128/78", "BP 138/88", "Yes"); assert.equal(q.saved.length, 1);
 });
+test("a date a few weeks ahead is a typo, not last year; far ahead is last year", () => {
+  const jan = new Date("2027-01-05T04:00:00Z");
+  assert.equal(parsePastDate("28 Dec", jan), "2026-12-28"); assert.equal(parsePastDate("20 Jan", jan), undefined); assert.equal(parsePastDate("10 Mar", jan), "2026-03-10");
+});
+test("dates without a year around New Year", () => {
+  const dec27 = new Date("2026-12-27T04:00:00Z"), jan3 = new Date("2027-01-03T04:00:00Z");
+  assert.equal(parsePastDate("5 Jan", dec27), undefined); assert.equal(parsePastDate("5/1", dec27), undefined); assert.equal(parsePastDate("28 Dec", jan3), "2026-12-28");
+  assert.equal(parseComingDate("5 Jan", dec27), "2027-01-05"); assert.equal(parseComingDate("28 Dec", jan3), undefined); assert.equal(parseComingDate("1 Jan", new Date("2026-12-31T04:00:00Z")), "2027-01-01");
+});
 test("dates people really type", () => {
   const now = new Date("2026-12-20T04:00:00Z");
-  for (const [t, d] of [["last night", "2026-12-19"], ["2 days ago", "2026-12-18"], ["12/12", "2026-12-12"], ["12/12/2026", "2026-12-12"], ["25/12", "2025-12-25"], ["31/2", undefined], ["128/78", undefined]] as const) assert.equal(parsePastDate(t, now), d, t);
+  for (const [t, d] of [["last night", "2026-12-19"], ["2 days ago", "2026-12-18"], ["12/12", "2026-12-12"], ["12/12/2026", "2026-12-12"], ["25/12", undefined], ["21 Dec", undefined], ["31/2", undefined], ["128/78", undefined]] as const) assert.equal(parsePastDate(t, now), d, t);
 });
 test("an old reading that was very low or high is saved with advice", () => {
   const p = ready(); p.say("sugar 62 last night", "Before food"); assert.match(p.last, /taken on/); p.say("Yes"); assert.match(p.last, /check again now/); assert.equal(p.notes.at(-1)?.level, "today"); assert.equal(p.saved.length, 1);
@@ -82,7 +91,7 @@ test("a parent who says they are well is not told to call 108", () => {
 test("anything less than plainly well still gets help", () => {
   for (const t of ["I am not fine", "not feeling good", "fine but dizzy", "I was fine yesterday", "I am well but my heart feels strange", "not well", "good night tablets finished", "I am fine, my leg is swollen"]) assert.match(after(t).last, /108|doctor/, t);
   for (const t of ["fine but chest pain", "good, cannot breathe"]) assert.match(after(t).last, /^Call 108 now/, t);
-  assert.match(after("HELP").last, /^If you feel very unwell, call 108 now/);
+  assert.match(after("HELP").last, /please call your doctor or visit a clinic\. In an emergency, call 108\.$/);
   assert.match(after("BP 128/78", "Yes", "I feel dizzy").last, /Do you have any of these now/, "feeling ill is never mistaken for a visit date");
 });
 

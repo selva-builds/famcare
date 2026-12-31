@@ -50,3 +50,10 @@ test("the log says what kind of delivery came, never what was in it", () => {
   const body = { entry: [{ changes: [{ field: "messages", value: { metadata: { phone_number_id: "1" }, contacts: [{ profile: { name: "Asha" } }], messages: [{ type: "text", from: "919999999999", text: { body: "BP 128/78" } }], statuses: [{ status: "delivered", recipient_id: "919999999999" }] } }] }] };
   assert.equal(shapeOf(body, "1"), "messages: our number yes, messages [text], receipts [delivered]"); assert.match(shapeOf(body, "2"), /our number no/); assert.equal(shapeOf(null, "1"), "empty");
 });
+test("on WhatsApp the BP / Sugar / Report menu comes as buttons, and tapping one counts as typed text", () => {
+  const sent: any = toWhatsApp("91x", { text: "Or tap BP, Sugar or Report below.", menu: true });
+  assert.equal(sent.type, "interactive"); assert.deepEqual(sent.interactive.action.buttons.map((b: any) => b.reply.title), ["🩺 BP", "🩸 Sugar", "📄 Report"]);
+  assert.equal((toWhatsApp("91x", { text: "Saved." }) as any).type, "text");
+  const [m] = readMessages(wrap({ messages: [{ id: "m1", from: "91x", timestamp: "1", type: "interactive", interactive: { type: "button_reply", button_reply: { id: "menu-0", title: "🩺 BP" } } }] }), "111");
+  assert.equal(m.text, "🩺 BP"); assert.equal(m.tapOf, undefined);
+});

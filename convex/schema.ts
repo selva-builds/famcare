@@ -12,14 +12,15 @@ const reading = v.union(
 
 // What the child said about the parent's health when inviting. Checked with the parent before it counts.
 export const lang = v.union(v.literal("en"), v.literal("ta"));
-export const told = v.object({ bp: v.optional(v.union(v.literal("yes"), v.literal("no"))), diabetes: v.optional(v.union(v.literal("yes"), v.literal("no"))) });
+export const told = v.object({ bp: v.optional(v.union(v.literal("yes"), v.literal("no"))), diabetes: v.optional(v.union(v.literal("yes"), v.literal("no"))), diabetesType: v.optional(v.union(v.literal("1"), v.literal("2"))), insulin: v.optional(v.union(v.literal("yes"), v.literal("no"))), kidneyHeart: v.optional(v.union(v.literal("yes"), v.literal("no"))), age: v.optional(v.number()) });
 
 export default defineSchema({
   // People waiting to join. Only contact details: never readings or anything about the parent's health.
   waitlist: defineTable({ name: v.string(), phone: v.string() }).index("by_phone", ["phone"]),
 
   // Everything below is for testing. MADE-UP READINGS ONLY until we decide where real ones are stored (Decision log, O11).
-  families: defineTable({ parent: v.string(), child: v.string(), codeHash: v.optional(v.string()), keyHash: v.string(), told: v.optional(told), lang: v.optional(lang) }).index("by_code", ["codeHash"]).index("by_key", ["keyHash"]),
+  // Two parents added together share one keyHash, so the child has one private page for both. phone: for the child's Call button only.
+  families: defineTable({ parent: v.string(), child: v.string(), phone: v.optional(v.string()), codeHash: v.optional(v.string()), keyHash: v.string(), told: v.optional(told), lang: v.optional(lang) }).index("by_code", ["codeHash"]).index("by_key", ["keyHash"]),
   // state: where the chat is up to, with the health answers, visit date and any reading still waiting for "yes".
   // open: the last question that had buttons, so a tap on an older one cannot answer it.
   chats: defineTable({ family: v.id("families"), phone: v.string(), state: v.string(), open: v.optional(v.string()) }).index("by_phone", ["phone"]).index("by_family", ["family"]),

@@ -13,7 +13,7 @@ import { isTelegram, toTelegram } from "./telegramFormat";
 import { openAfter, readTap, toWhatsApp } from "./whatsappFormat";
 
 const DAY = 86_400_000;
-const out = v.object({ text: v.string(), buttons: v.optional(v.array(v.string())) });
+const out = v.object({ text: v.string(), buttons: v.optional(v.array(v.string())), menu: v.optional(v.boolean()) });
 
 // One message in, from WhatsApp or Telegram ("from" starts with "tg:"): work out the reply, save what the parent confirmed, then send the replies.
 export const receive = internalMutation({
@@ -42,9 +42,12 @@ export const receive = internalMutation({
     const chat = JSON.parse(row.state) as Chat;
     if (m.hasPhoto && m.photoId && env.ANTHROPIC_API_KEY && sharing(chat) && !signsIn(text) && !DISTRESS.test(text)) {
       await ctx.scheduler.runAfter(0, internal.photos.read, { chat: row._id, to: row.phone, photoId: m.photoId, photoMime: m.photoMime ?? "image/jpeg", caption: text, sentAt: now.getTime() });
-      await reply([say.photoReading()]); return null;
+      await reply(withMenu([say.photoReading()])); return null;
     }
-    await keep(ctx, row, handle(JSON.parse(row.state) as Chat, { text: readTap(text, m.tapOf, row.open), hasPhoto: m.hasPhoto, now, past }), now);
+    const tapped = readTap(text, m.tapOf, row.open);
+    // A tap on a button from an earlier, already answered message: say so, and change nothing.
+    if (m.tapOf !== undefined && !tapped) { await reply(sharing(chat) ? withMenu([say.oldButton()]) : [say.oldButton()]); return null; }
+    await keep(ctx, row, handle(JSON.parse(row.state) as Chat, { text: tapped, hasPhoto: m.hasPhoto, now, past }), now);
     return null;
   },
 });
@@ -75,7 +78,7 @@ export const photoDone = internalMutation({
     const text = read ? meterText(read as PhotoRead, caption) : undefined, report = read ? reportFrom(read as PhotoRead, indiaDate(new Date())) : undefined;
     if (report) { await keep(ctx, row, handle(chat, { report, now: new Date() }), new Date()); return null; }
     // A report cannot be typed in, so ask for a clearer photo of it instead.
-    if (!text) { await ctx.scheduler.runAfter(0, internal.whatsapp.send, { to: row.phone, replies: [(read as PhotoRead | null)?.kind === "lab_report" ? say.reportUnclear() : say.photoUnclear()] }); return null; }
+    if (!text) { await ctx.scheduler.runAfter(0, internal.whatsapp.send, { to: row.phone, replies: withMenu([(read as PhotoRead | null)?.kind === "lab_report" ? say.reportUnclear() : say.photoUnclear()]) }); return null; }
     const past = await ctx.db.query("readings").withIndex("by_family", q => q.eq("family", row.family)).order("desc").take(300), now = new Date(sentAt);
     const r = handle(chat, { text, fromPhoto: true, now, past });
     await keep(ctx, row, { ...r, replies: [say.photoRead(), ...r.replies] }, now);
@@ -91,8 +94,11 @@ async function keep(ctx: MutationCtx, row: Doc<"chats">, r: Result, now: Date) {
   for (const rep of r.reports ?? []) await ctx.db.insert("reports", { family, ...rep, savedAt: now.toISOString() });
   for (const n of r.notes) await ctx.db.insert("notes", { family, ...n, rulesVersion: RULES_VERSION, at: now.toISOString() });
   for (const t of r.timers) await ctx.scheduler.runAfter(t.minutes * 60_000, internal.whatsapp.timer, { chat: row._id, kind: t.kind, since: t.since });
-  if (r.replies.length) await ctx.scheduler.runAfter(0, internal.whatsapp.send, { to: row.phone, replies: r.replies });
+  // After setup, every message without its own buttons also brings back BP / Sugar / Report, so they return even if the parent cleared the chat.
+  if (r.replies.length) await ctx.scheduler.runAfter(0, internal.whatsapp.send, { to: row.phone, replies: sharing(r.chat) ? withMenu(r.replies) : r.replies });
 }
+
+const withMenu = (replies: Out[]) => replies.map(o => (o.buttons ? o : { ...o, menu: true }));
 
 // Deletes readings and notes in batches. Only what exists now goes: anything saved after a new START stays.
 async function erase(ctx: MutationCtx, family: Id<"families">, before = Date.now()) {
@@ -154,7 +160,7 @@ export const undelivered = internalMutation({
     const chat = row && (JSON.parse(row.state) as Chat);
     if (!row || !chat || ["new", "agree-save", "agree-share", "stopped"].includes(chat.step.at)) return null;
     const text = tell.undelivered(chat.parent), recent = await ctx.db.query("notes").withIndex("by_family", q => q.eq("family", row.family).gt("_creationTime", Date.now() - 3_600_000)).take(50);
-    if (!recent.some(n => n.text === text)) await ctx.db.insert("notes", { family: row.family, level: "today", text, rulesVersion: RULES_VERSION, confirmed: false, at: new Date().toISOString() });
+    if (!recent.some(n => n.text === text)) await ctx.db.insert("notes", { family: row.family, level: "today", text, rulesVersion: RULES_VERSION, confirmed: true, at: new Date().toISOString() }); // about a message, not a number: nothing to confirm
     return null;
   },
 });

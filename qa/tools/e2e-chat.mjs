@@ -18,7 +18,7 @@ await text(inv.messageForParentToSend); for (const t of ["I agree", "I agree", "
 ok("page waits for first reading", (await page()).view === "first");
 await text("BP 128/78"); await text("BP 138/88"); await tap("Yes", say.confirm("BP 128/78").text); ok("tap on the older question saves nothing", !(await page()).readings?.length);
 await tap("Yes", say.confirm("BP 138/88").text); let v = await page(); ok("the right reading is saved", v.readings?.length === 1 && v.readings[0].shown === "138/88" && /Above target/.test(v.readings[0].result));
-await text("28 Dec"); await text("yes"); ok("visit date", /12-28$/.test((await page()).visit?.date ?? ""));
+await text("15 Jan"); await text("yes"); ok("visit date", /01-15$/.test((await page()).visit?.date ?? ""));
 await text("sugar 62", { id: "same" + from }); await text("sugar 62", { id: "same" + from }); v = await page(); ok("low sugar: child told once, number not confirmed", v.notes.filter(x => x.level === "now").length === 1 && v.notes[0].confirmed === false);
 ok("wrong key refused", (await page("0".repeat(64))).status === 401); ok("other websites refused", (await page(inv.childPageKey, "https://evil.example")).status === 403);
 ok("no real code or key stored", !(cx("data", "families").includes(inv.childPageKey)));

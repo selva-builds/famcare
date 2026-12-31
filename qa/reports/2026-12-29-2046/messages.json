@@ -1,0 +1,746 @@
+[
+ {
+  "who": "Mom",
+  "after": "my invitation code is (code)",
+  "text": "Welcome to FamCare, Mom. Asha invited you. FamCare is a simple helper that keeps your BP and sugar readings in one place. When you check, you send us the number, and we save it.\n\nWe are not a doctor or an ambulance.\n\nIt is your choice, and you can stop at any time by typing STOP.\n\nDo you agree to us saving your readings?",
+  "buttons": [
+   "I agree",
+   "I do not agree"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap I agree]",
+  "text": "Asha will see every reading you send. If a reading needs quick action, Asha may see it before you confirm the number.\n\nYou can stop this at any time. Type STOP.\n\nDo you agree?",
+  "buttons": [
+   "I agree",
+   "I do not agree"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap I agree]",
+  "text": "Thank you, Mom. Asha told us a few things about your health. Please check them first. Then we have a few short questions, so we compare your readings with the right target for you.\n\n\"Not sure\" is always a fine answer."
+ },
+ {
+  "who": "Mom",
+  "after": "[tap I agree]",
+  "text": "Asha (who added you to FamCare) told us:\n\nHypertension (BP): Yes\nDiabetes (sugar): Yes\nDiabetes type: Type 2\nInsulin injections: No\nAge: 64\n\nIs that right?",
+  "buttons": [
+   "Yes, that's right",
+   "Something is wrong"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap Yes, that's right]",
+  "text": "What word did your doctor use: hypertension, or borderline?",
+  "buttons": [
+   "Hypertension",
+   "Borderline",
+   "Not sure"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap Hypertension]",
+  "text": "Has a doctor told you that you have kidney or heart disease?",
+  "buttons": [
+   "Yes",
+   "No",
+   "Not sure"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap No]",
+  "text": "Thank you, Mom. You are all set.\n\nTo send BP, type it like this:\nBP 128/78\n\nTo send sugar, type it like this:\nsugar 110 before food\n\nOr tap BP, Sugar or Report below.\n\nWe will ask you to check each number before we save it. Asha will see it too.\n\nType HELP to see this again. If you feel unwell, please call your doctor or visit a clinic."
+ },
+ {
+  "who": "Mom",
+  "after": "BP",
+  "text": "Please type your BP, like 128/78. Or send a photo of your BP machine."
+ },
+ {
+  "who": "Mom",
+  "after": "128/78",
+  "text": "Thank you. BP 128/78, taken just now.\n\nIs that right?",
+  "buttons": [
+   "Yes",
+   "Wrong number",
+   "Taken earlier"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap Yes]",
+  "text": "Saved: BP 128/78. This reading is within your target (under 130/80).\n\nIf you feel unwell, call your doctor, whatever the number says."
+ },
+ {
+  "who": "Mom",
+  "after": "[tap Yes]",
+  "text": "Do you have a date for your next doctor visit? Please type it, such as 28 Dec.",
+  "buttons": [
+   "Not booked yet"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap Not booked yet]",
+  "text": "That is fine. When you have a date, type VISIT."
+ },
+ {
+  "who": "Mom",
+  "after": "Sugar",
+  "text": "Please type your sugar number, like 140. Or send a photo of your sugar meter."
+ },
+ {
+  "who": "Mom",
+  "after": "118",
+  "text": "Was this sugar reading before food or after food?",
+  "buttons": [
+   "Before food",
+   "After food",
+   "Not sure"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap Before food]",
+  "text": "Thank you. Sugar 118 mg/dL, before food, taken just now.\n\nIs that right?",
+  "buttons": [
+   "Yes",
+   "Wrong number",
+   "Taken earlier"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap Yes]",
+  "text": "Saved: sugar 118 mg/dL, before food. This reading is within your target (80 to 130).\n\nIf you feel unwell, call your doctor, whatever the number says."
+ },
+ {
+  "who": "Mom",
+  "after": "BP 152/96",
+  "text": "Thank you. BP 152/96, taken just now.\n\nIs that right?",
+  "buttons": [
+   "Yes",
+   "Wrong number",
+   "Taken earlier"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap Yes]",
+  "text": "Please check once more tomorrow. Sit and rest for 5 minutes before you check. If you feel unwell, call your doctor.\n\nSaved: BP 152/96. Your target is under 130/80. One reading is only one reading, and it can go up for many reasons. Thank you for checking."
+ },
+ {
+  "who": "Mom",
+  "after": "BP 190/120",
+  "text": "Call 108 now if you have any of these:\n• Chest pain or trouble breathing\n• Headache, dizziness or confusion\n• Trouble seeing, speaking or swallowing\n• Sudden weakness\n\nYour BP 190/120 is very high.\n\nDo you have any of these now?",
+  "buttons": [
+   "Yes",
+   "No",
+   "Wrong number"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap No]",
+  "text": "Call your doctor today. Your BP 190/120 is very high, even if you feel fine.\n\nIf you cannot reach your doctor, go to a clinic or hospital today. Do not take extra tablets unless your doctor tells you.\n\nCall 108 if you get any of the signs we listed."
+ },
+ {
+  "who": "Mom",
+  "after": "[tap No]",
+  "text": "Thank you. BP 190/120, taken just now.\n\nIs that right?",
+  "buttons": [
+   "Yes",
+   "Wrong number",
+   "Taken earlier"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap Yes]",
+  "text": "Saved: BP 190/120. Thank you for checking."
+ },
+ {
+  "who": "Mom",
+  "after": "BP 130/82",
+  "text": "Thank you. BP 130/82, taken just now.\n\nIs that right?",
+  "buttons": [
+   "Yes",
+   "Wrong number",
+   "Taken earlier"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap Taken earlier]",
+  "text": "When was it taken? Tap Yesterday, or type the date, such as 12 Dec.",
+  "buttons": [
+   "Today",
+   "Yesterday"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap Yesterday]",
+  "text": "Saved: BP 130/82, taken on 28 Dec. Thank you for checking."
+ },
+ {
+  "who": "Mom",
+  "after": "BP 138/86 on 20 Nov",
+  "text": "Thank you. BP 138/86, taken on 20 Nov.\n\nIs that right?",
+  "buttons": [
+   "Yes",
+   "Wrong number",
+   "Wrong date"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap Yes]",
+  "text": "Saved: BP 138/86, taken on 20 Nov. Thank you for checking."
+ },
+ {
+  "who": "Mom",
+  "after": "BP 144/90 on 10 Oct",
+  "text": "Thank you. BP 144/90, taken on 10 Oct.\n\nIs that right?",
+  "buttons": [
+   "Yes",
+   "Wrong number",
+   "Wrong date"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap Yes]",
+  "text": "Saved: BP 144/90, taken on 10 Oct. Thank you for checking."
+ },
+ {
+  "who": "Mom",
+  "after": "BP 136/84 on 15 Jul",
+  "text": "Thank you. BP 136/84, taken on 15 Jul.\n\nIs that right?",
+  "buttons": [
+   "Yes",
+   "Wrong number",
+   "Wrong date"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap Yes]",
+  "text": "Saved: BP 136/84, taken on 15 Jul. Thank you for checking."
+ },
+ {
+  "who": "Mom",
+  "after": "sugar 150 before food on 1 Dec",
+  "text": "Thank you. Sugar 150 mg/dL, before food, taken on 1 Dec.\n\nIs that right?",
+  "buttons": [
+   "Yes",
+   "Wrong number",
+   "Wrong date"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap Yes]",
+  "text": "Saved: sugar 150 mg/dL, before food, taken on 1 Dec. Thank you for checking."
+ },
+ {
+  "who": "Mom",
+  "after": "sugar 160 before food on 3 Sep",
+  "text": "Thank you. Sugar 160 mg/dL, before food, taken on 3 Sep.\n\nIs that right?",
+  "buttons": [
+   "Yes",
+   "Wrong number",
+   "Wrong date"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap Yes]",
+  "text": "Saved: sugar 160 mg/dL, before food, taken on 3 Sep. Thank you for checking."
+ },
+ {
+  "who": "Mom",
+  "after": "sugar 190 after food 15 Dec",
+  "text": "Thank you. Sugar 190 mg/dL, after food, taken on 15 Dec.\n\nIs that right?",
+  "buttons": [
+   "Yes",
+   "Wrong number",
+   "Wrong date"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap Yes]",
+  "text": "Saved: sugar 190 mg/dL, after food, taken on 15 Dec. Thank you for checking."
+ },
+ {
+  "who": "Mom",
+  "after": "BP 153/84",
+  "text": "Thank you. BP 153/84, taken just now.\n\nIs that right?",
+  "buttons": [
+   "Yes",
+   "Wrong number",
+   "Taken earlier"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap Wrong number]",
+  "text": "No problem. Please type the number again.\n\nFor example: BP 128/78, or sugar 110 before food."
+ },
+ {
+  "who": "Mom",
+  "after": "BP 135/84",
+  "text": "Thank you. BP 135/84, taken just now.\n\nIs that right?",
+  "buttons": [
+   "Yes",
+   "Wrong number",
+   "Taken earlier"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap Yes]",
+  "text": "Please check once more tomorrow. Sit and rest for 5 minutes before you check. If you feel unwell, call your doctor.\n\nSaved: BP 135/84. Your target is under 130/80. One reading is only one reading, and it can go up for many reasons. Thank you for checking."
+ },
+ {
+  "who": "Mom",
+  "after": "[tap old Yes]",
+  "text": "That button is from an earlier message, so we did not use it. Please use the buttons on the latest message, or tap BP, Sugar or Report below."
+ },
+ {
+  "who": "Mom",
+  "after": "[tap old Yes]",
+  "text": "That button is from an earlier message, so we did not use it. Please use the buttons on the latest message, or tap BP, Sugar or Report below."
+ },
+ {
+  "who": "Mom",
+  "after": "BP 145/95",
+  "text": "Thank you. BP 145/95, taken just now.\n\nIs that right?",
+  "buttons": [
+   "Yes",
+   "Wrong number",
+   "Taken earlier"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap Wrong number]",
+  "text": "No problem. Please type the number again.\n\nFor example: BP 128/78, or sugar 110 before food."
+ },
+ {
+  "who": "Mom",
+  "after": "hi",
+  "text": "Hi Mom 👋 We have not saved the last number. What would you like to send? Tap BP, Sugar or Report below.\n\nYou can also type it, like BP 128/78, or send a photo of your meter."
+ },
+ {
+  "who": "Mom",
+  "after": "VISIT",
+  "text": "Do you have a date for your next doctor visit? Please type it, such as 28 Dec.",
+  "buttons": [
+   "Not booked yet"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "15 Jan",
+  "text": "Your next doctor visit is on Friday, 15 Jan 2027. Is this correct?",
+  "buttons": [
+   "Yes",
+   "Wrong date"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap Yes]",
+  "text": "Saved. Your next doctor visit is on 15 Jan 2027. Asha will see the date too."
+ },
+ {
+  "who": "Mom",
+  "after": "HELP",
+  "text": "To send BP, type it like this:\nBP 128/78\n\nTo send sugar, type it like this:\nsugar 110 before food\n\nOr tap BP, Sugar or Report below.\n\nTo tell us your next doctor visit, type VISIT.\nTo stop reminders, type NO REMINDERS.\nTo change your language, type LANGUAGE.\nTo stop, type STOP.\n\nIf you feel unwell or have a health question, please call your doctor or visit a clinic. In an emergency, call 108."
+ },
+ {
+  "who": "Mom",
+  "after": "LANGUAGE",
+  "text": "Which language would you like FamCare to use?",
+  "buttons": [
+   "English",
+   "Tamil (தமிழ்)"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap English]",
+  "text": "Thank you. We will write in English."
+ },
+ {
+  "who": "Mom",
+  "after": "NO REMINDERS",
+  "text": "Okay. We will not send reminders. You can still send readings any time. To get reminders again, type REMINDERS ON."
+ },
+ {
+  "who": "Mom",
+  "after": "[photo, as WhatsApp sends it; the media cannot be fetched on the test copy]",
+  "text": "Thank you. We are reading your photo. This takes a few seconds."
+ },
+ {
+  "who": "Mom",
+  "after": "[photo, as WhatsApp sends it; the media cannot be fetched on the test copy]",
+  "text": "Sorry, we could not read the numbers clearly. Please type them.\n\nFor example: BP 128/78, or sugar 110 before food."
+ },
+ {
+  "who": "Mom",
+  "after": "[BP meter photo, read by the real AI]",
+  "text": "We read these numbers from your photo. Please check them carefully."
+ },
+ {
+  "who": "Mom",
+  "after": "[BP meter photo, read by the real AI]",
+  "text": "Thank you. BP 132/84, pulse 76, taken just now.\n\nIs that right?",
+  "buttons": [
+   "Yes",
+   "Wrong number",
+   "Taken earlier"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap Yes]",
+  "text": "Please check once more tomorrow. Sit and rest for 5 minutes before you check. If you feel unwell, call your doctor.\n\nSaved: BP 132/84, pulse 76. Your target is under 130/80. One reading is only one reading, and it can go up for many reasons. Thank you for checking."
+ },
+ {
+  "who": "Mom",
+  "after": "[sugar meter photo, read by the real AI]",
+  "text": "We read these numbers from your photo. Please check them carefully."
+ },
+ {
+  "who": "Mom",
+  "after": "[sugar meter photo, read by the real AI]",
+  "text": "Was this sugar reading before food or after food?",
+  "buttons": [
+   "Before food",
+   "After food",
+   "Not sure"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap After food]",
+  "text": "Thank you. Sugar 142 mg/dL, after food, taken just now.\n\nIs that right?",
+  "buttons": [
+   "Yes",
+   "Wrong number",
+   "Taken earlier"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap Yes]",
+  "text": "Saved: sugar 142 mg/dL, after food. This reading is within your target (under 180).\n\nIf you feel unwell, call your doctor, whatever the number says."
+ },
+ {
+  "who": "Mom",
+  "after": "[blood report PDF, read by the real AI]",
+  "text": "We read this from your report of 14 Dec:\n\nHbA1c: 7.4%\nFasting sugar: 128 mg/dL\nSugar after food: 164 mg/dL\n\nIs that right?",
+  "buttons": [
+   "Yes, that's right",
+   "Something is wrong"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap Yes, that's right]",
+  "text": "Thank you. Saved. Asha will see these results too. Please talk to your doctor about what they mean for you."
+ },
+ {
+  "who": "Mom",
+  "after": "sugar 54",
+  "text": "If you can swallow, take 3 teaspoons of sugar now. You can mix it in water.\n\nYour sugar 54 mg/dL is low. Please do this even if you feel fine, then sit down.\n\nIf someone cannot wake or swallow, or is having fits, give nothing by mouth. Call 108.",
+  "buttons": [
+   "I took sugar",
+   "I need help",
+   "Wrong number"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap I took sugar]",
+  "text": "Thank you. That was the right thing to do.\n\nPlease stay sitting. In 15 minutes we will ask you to check your sugar again."
+ },
+ {
+  "who": "Mom",
+  "after": "[tap I took sugar]",
+  "text": "Thank you. Sugar 54 mg/dL, taken just now.\n\nIs that right?",
+  "buttons": [
+   "Yes",
+   "Wrong number",
+   "Taken earlier"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap Yes]",
+  "text": "Saved: sugar 54 mg/dL. Thank you for checking."
+ },
+ {
+  "who": "Dad",
+  "after": "my invitation code is (code)",
+  "text": "Welcome to FamCare, Dad. Asha invited you. FamCare is a simple helper that keeps your BP and sugar readings in one place. When you check, you send us the number, and we save it.\n\nWe are not a doctor or an ambulance.\n\nIt is your choice, and you can stop at any time by typing STOP.\n\nDo you agree to us saving your readings?",
+  "buttons": [
+   "I agree",
+   "I do not agree"
+  ]
+ },
+ {
+  "who": "Dad",
+  "after": "[tap I agree]",
+  "text": "Asha will see every reading you send. If a reading needs quick action, Asha may see it before you confirm the number.\n\nYou can stop this at any time. Type STOP.\n\nDo you agree?",
+  "buttons": [
+   "I agree",
+   "I do not agree"
+  ]
+ },
+ {
+  "who": "Dad",
+  "after": "[tap I agree]",
+  "text": "Thank you, Dad. Asha told us a few things about your health. Please check them first. Then we have a few short questions, so we compare your readings with the right target for you.\n\n\"Not sure\" is always a fine answer."
+ },
+ {
+  "who": "Dad",
+  "after": "[tap I agree]",
+  "text": "Asha (who added you to FamCare) told us:\n\nDiabetes (sugar): Yes\nDiabetes type: Type 2\nInsulin injections: Yes\nAge: 70\n\nIs that right?",
+  "buttons": [
+   "Yes, that's right",
+   "Something is wrong"
+  ]
+ },
+ {
+  "who": "Dad",
+  "after": "[tap Yes, that's right]",
+  "text": "Has a doctor told you that you have hypertension (BP)?",
+  "buttons": [
+   "Yes",
+   "No",
+   "Not sure"
+  ]
+ },
+ {
+  "who": "Dad",
+  "after": "[tap No]",
+  "text": "Has a doctor told you that you have kidney or heart disease?",
+  "buttons": [
+   "Yes",
+   "No",
+   "Not sure"
+  ]
+ },
+ {
+  "who": "Dad",
+  "after": "[tap No]",
+  "text": "Thank you, Dad. You are all set.\n\nTo send sugar, type it like this:\nsugar 110 before food\n\nOr tap BP, Sugar or Report below.\n\nWe will ask you to check each number before we save it. Asha will see it too.\n\nType HELP to see this again. If you feel unwell, please call your doctor or visit a clinic."
+ },
+ {
+  "who": "Dad",
+  "after": "sugar 165 after food",
+  "text": "Thank you. Sugar 165 mg/dL, after food, taken just now.\n\nIs that right?",
+  "buttons": [
+   "Yes",
+   "Wrong number",
+   "Taken earlier"
+  ]
+ },
+ {
+  "who": "Dad",
+  "after": "[tap Yes]",
+  "text": "Saved: sugar 165 mg/dL, after food. This reading is within your target (under 180).\n\nIf you feel unwell, call your doctor, whatever the number says."
+ },
+ {
+  "who": "Dad",
+  "after": "[tap Yes]",
+  "text": "Do you have a date for your next doctor visit? Please type it, such as 28 Dec.",
+  "buttons": [
+   "Not booked yet"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "my invitation code is (code)",
+  "text": "Welcome to FamCare, Mom. Asha invited you. FamCare is a simple helper that keeps your BP and sugar readings in one place. When you check, you send us the number, and we save it.\n\nWe are not a doctor or an ambulance.\n\nIt is your choice, and you can stop at any time by typing STOP.\n\nDo you agree to us saving your readings?",
+  "buttons": [
+   "I agree",
+   "I do not agree"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap I agree]",
+  "text": "Asha will see every reading you send. If a reading needs quick action, Asha may see it before you confirm the number.\n\nYou can stop this at any time. Type STOP.\n\nDo you agree?",
+  "buttons": [
+   "I agree",
+   "I do not agree"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap I agree]",
+  "text": "Thank you, Mom. Asha told us a few things about your health. Please check them first. Then we have a few short questions, so we compare your readings with the right target for you.\n\n\"Not sure\" is always a fine answer."
+ },
+ {
+  "who": "Mom",
+  "after": "[tap I agree]",
+  "text": "Asha (who added you to FamCare) told us:\n\nHypertension (BP): Yes\nDiabetes (sugar): No\nAge: 66\n\nIs that right?",
+  "buttons": [
+   "Yes, that's right",
+   "Something is wrong"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap Yes, that's right]",
+  "text": "What word did your doctor use: hypertension, or borderline?",
+  "buttons": [
+   "Hypertension",
+   "Borderline",
+   "Not sure"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap Not sure]",
+  "text": "Has a doctor told you that you have kidney or heart disease?",
+  "buttons": [
+   "Yes",
+   "No",
+   "Not sure"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap No]",
+  "text": "Thank you, Mom. You are all set.\n\nTo send BP, type it like this:\nBP 128/78\n\nOr tap BP, Sugar or Report below.\n\nWe will ask you to check each number before we save it. Asha will see it too.\n\nType HELP to see this again. If you feel unwell, please call your doctor or visit a clinic."
+ },
+ {
+  "who": "Mom",
+  "after": "BP 126/80",
+  "text": "Thank you. BP 126/80, taken just now.\n\nIs that right?",
+  "buttons": [
+   "Yes",
+   "Wrong number",
+   "Taken earlier"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap Yes]",
+  "text": "Saved: BP 126/80. Thank you for checking."
+ },
+ {
+  "who": "Mom",
+  "after": "[tap Yes]",
+  "text": "Do you have a date for your next doctor visit? Please type it, such as 28 Dec.",
+  "buttons": [
+   "Not booked yet"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[15 minutes after the low sugar]",
+  "text": "Please check your sugar again now, and type the number.\n\nFor example: sugar 92.",
+  "buttons": [
+   "I cannot check",
+   "I need help"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "sugar 96",
+  "text": "Thank you. Sugar 96 mg/dL, taken just now.\n\nIs that right?",
+  "buttons": [
+   "Yes",
+   "Wrong number",
+   "Taken earlier"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap Yes]",
+  "text": "Thank you. Your sugar 96 mg/dL is no longer low. We have saved it.\n\nEat your next meal on time. Tell your doctor about the low reading at your next visit.\n\nIf you feel unwell again, check your sugar again."
+ },
+ {
+  "who": "Mom",
+  "after": "STOP",
+  "text": "FamCare has stopped. We will not save anything new, and Asha can no longer see your readings.\n\nYour saved readings are still here. Would you like us to delete them?",
+  "buttons": [
+   "Delete my readings",
+   "Keep my readings"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap Keep my readings]",
+  "text": "FamCare has stopped. We will not save or share anything new. To begin again, type START."
+ },
+ {
+  "who": "Mom",
+  "after": "BP 128/80",
+  "text": "FamCare has stopped. We will not save or share anything new. To begin again, type START."
+ },
+ {
+  "who": "Mom",
+  "after": "START",
+  "text": "Welcome to FamCare, Mom. Asha invited you. FamCare is a simple helper that keeps your BP and sugar readings in one place. When you check, you send us the number, and we save it.\n\nWe are not a doctor or an ambulance.\n\nIt is your choice, and you can stop at any time by typing STOP.\n\nDo you agree to us saving your readings?",
+  "buttons": [
+   "I agree",
+   "I do not agree"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap I agree]",
+  "text": "Asha will see every reading you send. If a reading needs quick action, Asha may see it before you confirm the number.\n\nYou can stop this at any time. Type STOP.\n\nDo you agree?",
+  "buttons": [
+   "I agree",
+   "I do not agree"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap I agree]",
+  "text": "Thank you, Mom. You are all set.\n\nTo send BP, type it like this:\nBP 128/78\n\nTo send sugar, type it like this:\nsugar 110 before food\n\nOr tap BP, Sugar or Report below.\n\nWe will ask you to check each number before we save it. Asha will see it too.\n\nType HELP to see this again. If you feel unwell, please call your doctor or visit a clinic."
+ },
+ {
+  "who": "Mom",
+  "after": "BP 127/79",
+  "text": "Thank you. BP 127/79, taken just now.\n\nIs that right?",
+  "buttons": [
+   "Yes",
+   "Wrong number",
+   "Taken earlier"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap Yes]",
+  "text": "Saved: BP 127/79. This reading is within your target (under 130/80).\n\nIf you feel unwell, call your doctor, whatever the number says."
+ },
+ {
+  "who": "Mom",
+  "after": "DELETE",
+  "text": "We will delete your readings, health answers and doctor visit date. This cannot be undone.\n\nShall we delete them?",
+  "buttons": [
+   "Yes, delete",
+   "No, keep"
+  ]
+ },
+ {
+  "who": "Mom",
+  "after": "[tap Yes, delete]",
+  "text": "Done. We have deleted your readings, health answers and doctor visit date.\n\nThank you for trying FamCare. To begin again one day, type START."
+ }
+]

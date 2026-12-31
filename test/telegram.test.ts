@@ -30,3 +30,10 @@ test("buttons fit Telegram's limit", () => {
   for (const row of (toTelegram("tg:42", say.confirm("BP 128/78")) as any).reply_markup.inline_keyboard) assert.ok(row[0].callback_data.length <= 64);
   assert.equal("reply_markup" in toTelegram("tg:42", say.thanks()), !!say.thanks().buttons);
 });
+
+test("the BP / Sugar / Report buttons stay under the typing box; question buttons still win", () => {
+  const m = toTelegram("tg:42", say.hi("Meena")) as any;
+  assert.deepEqual(m.reply_markup, { keyboard: [[{ text: "🩺 BP" }, { text: "🩸 Sugar" }, { text: "📄 Report" }]], resize_keyboard: true, is_persistent: true });
+  assert.ok("inline_keyboard" in (toTelegram("tg:42", say.confirm("BP 128/78")) as any).reply_markup);
+  assert.equal("reply_markup" in toTelegram("tg:42", say.askSugar()), false);
+});

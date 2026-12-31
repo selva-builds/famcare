@@ -1,6 +1,13 @@
 // Design B’s own copy of the shared behaviour, so its words can change without touching A, C and D.
 (() => {
+  // Chrome 102 and older (older Android phones) have no AbortSignal.timeout; every form and page needs it.
+  if (typeof AbortSignal !== "undefined" && !AbortSignal.timeout) AbortSignal.timeout = ms => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };
   const LIVE = document.documentElement.hasAttribute("data-live"); // set only on the public site
+  // Remembers on this device that someone signed up, so pages offer "Add your parent" in place of "Sign up". Nothing is sent anywhere.
+  const signedUp = () => { try { return localStorage.getItem("famcare-signed-up") === "1"; } catch { return false; } };
+  // After a parent is added, this device also keeps the private page link, so coming back opens it instead of the form again.
+  const myPage = () => { try { const u = localStorage.getItem("famcare-page") || ""; return /^https?:\/\/[^#]+\/live(\.html)?#[0-9a-f]{64}$/.test(u) ? u : ""; } catch { return ""; } };
+  const nextStep = (cls = "btn") => myPage() ? `<a class="${cls}" href="${myPage()}">Open my private page</a>` : `<a class="${cls}" href="signup.html">Sign up</a>`;
   const F = globalThis.FAM, $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const D = s => new Date(s + "T00:00:00Z"), days = (a, b) => Math.round((D(b) - D(a)) / 864e5);
@@ -80,7 +87,7 @@
     const start = o.start ?? (data.stale ? F.shift(F.today, -70) : undefined);
     function show(k, pick) {
       kind = k; const rows = rowsOf(k); $$(".tabs button", el).forEach(b => b.setAttribute("aria-pressed", b.dataset.k === k));
-      $(".glabel", el).innerHTML = `<span>${k === "bp" ? "BP is measured in mmHg. Top and bottom number of each reading" : "Sugar is measured in mg/dL"}</span>${F.targets[k] ? `<span class="tkey">Guideline target: ${F.targets[k].text}</span>` : ""}`;
+      $(".glabel", el).innerHTML = `<span>${k === "bp" ? "BP in mmHg. Upper line: top number (SYS). Lower line: bottom number (DIA)." : "Sugar is measured in mg/dL"}</span>${F.targets[k] ? `<span class="tkey">Guideline target: ${F.targets[k].text}</span>` : ""}`;
       const say = r => { $(".picked", el).innerHTML = `<b>${date(r.date)}, ${r.time}</b> ${value(r)} ${unit(r)}${r.food ? ", " + foodText[r.food] : ""}. ${r.how}.`; };
       api = chart($(".plot", el), { rows, kind: k, look, start, pick, height: o.height, onPick: (i, r) => { say(r); o.onPick?.(r); } });
       say(rows[pick ?? rows.length - 1]); $(".numbers div", el).innerHTML = table(rows, `${title[k]} readings`);
@@ -96,7 +103,7 @@
   const conversation = key => `<ol class="chat">${F.chats[key].messages.map(bubble).join("")}</ol>`;
   function chats(el) {
     const keys = (el.dataset.only || "consent,typed,photo,unclear").split(",");
-    el.innerHTML = `<div class="tabs" role="group" aria-label="Choose a part of the conversation">${keys.map((k, i) => `<button type="button" data-k="${k}" aria-pressed="${!i}">${F.chats[k].label}</button>`).join("")}</div><div class="chatbox"><p class="chathead"><b>FamCare</b><span>What Mom sees in WhatsApp. Sample chat</span></p><div class="body" aria-live="polite"></div></div><p class="chatnote"></p>`;
+    el.innerHTML = `<div class="tabs" role="group" aria-label="Choose a part of the conversation">${keys.map((k, i) => `<button type="button" data-k="${k}" aria-pressed="${!i}">${F.chats[k].label}</button>`).join("")}</div><div class="chatbox"><p class="chathead"><b>FamCare</b><span>What Mom sees in Telegram. Sample chat</span></p><div class="body" aria-live="polite"></div></div><p class="chatnote"></p>`;
     const show = k => { $$(".tabs button", el).forEach(b => b.setAttribute("aria-pressed", b.dataset.k === k)); $(".body", el).innerHTML = conversation(k); $(".chatnote", el).textContent = F.chats[k].note; };
     $(".tabs", el).onclick = e => { const b = e.target.closest("button"); if (b) show(b.dataset.k); }; show(keys[0]);
   }
@@ -117,16 +124,16 @@
     return "";
   }
   const callButton = (cls = "btn") => `<div class="call"><button type="button" class="${cls}" data-call>${icon("phone")}Call Mom</button><p class="callnote" role="status"></p></div>`;
-  const latest = (r, stale) => `<div class="latest"><p class="what">${name(r)}</p><p class="num">${value(r)} <small>${unit(r)}</small></p><p class="when">${stale ? "Last known, " : ""}${date(r.date)}${r.time ? ", " + r.time : ""} <span>(${ago(r.date).toLowerCase()})</span></p>${targetOf(r) ? `<p class="tgt">Guideline target: ${targetOf(r)}</p>` : `<p class="tgt">No target shown, because we don’t know if this was before or after food</p>`}</div>`;
-  const visit = s => s.visit ? `<p class="what">Next doctor visit</p><p class="num">${date(s.visit.date)}</p><p class="when">${weekday(s.visit.date)}, ${s.visit.time} <span>(in ${days(F.today, s.visit.date)} days)</span></p>` : `<p class="what">Next doctor visit</p><p class="when">No date shared yet. Mom can send it on WhatsApp.</p>`;
+  const latest = (r, stale) => `<div class="latest"><p class="what">${name(r)}</p><p class="num">${value(r)} <small>${unit(r)}</small></p>${r.type === "bp" ? `<p class="sysdia">Top number (SYS) ${r.top}, bottom number (DIA) ${r.bottom}</p>` : ""}<p class="when">${stale ? "Last known, " : ""}${date(r.date)}${r.time ? ", " + r.time : ""} <span>(${ago(r.date).toLowerCase()})</span></p>${targetOf(r) ? `<p class="tgt">Guideline target: ${targetOf(r)}</p>` : `<p class="tgt">No target shown, because we don’t know if this was before or after food</p>`}</div>`;
+  const visit = s => s.visit ? `<p class="what">Next doctor visit</p><p class="num">${date(s.visit.date)}</p><p class="when">${weekday(s.visit.date)}, ${s.visit.time} <span>(in ${days(F.today, s.visit.date)} days)</span></p>` : `<p class="what">Next doctor visit</p><p class="when">No date shared yet. Mom can send it in her FamCare chat.</p>`;
   const recency = s => { const f = facts(s); return `Last reading: ${ago(f.newest.date).toLowerCase()}, ${date(f.newest.date)} at ${f.newest.time}. ${s.stale ? "Nothing has been shared in the last 4 weeks." : `BP was shared on ${f.recent.length} days in the last 4 weeks.`}${f.missing.length ? ` Not shared yet: ${f.missing.join(", ")}.` : ""}`; };
   const limits = `<p class="limits"><b>FamCare is not an emergency service.</b> In an emergency, call 108. No doctor checks these readings inside FamCare.</p>`, targetNote = `<p class="limits soft">Targets shown are Indian guideline targets for someone with hypertension and type 2 diabetes. If Mom’s own doctor gave her a different target, follow that one.</p>`;
 
   const gate = {
-    consent: { icon: "clock", head: "Waiting for Mom to agree", text: "We’ve asked Mom on WhatsApp. She needs to agree to two things: saving her readings, and sharing them with you. Until she agrees to both, no readings are saved and there is nothing to show here.", act: `<a class="btn" href="setup.html">See the invitation</a>` },
+    consent: { icon: "clock", head: "Waiting for Mom to agree", text: "We’ve asked Mom on Telegram. She needs to agree to two things: saving her readings, and sharing them with you. Until she agrees to both, no readings are saved and there is nothing to show here.", act: `<a class="btn" href="setup.html">See the invitation</a>` },
     first: { icon: "clock", head: "Waiting for Mom’s first reading", text: "Mom has agreed. Her first reading will appear here after she sends it and confirms the number. An empty page does not tell you how she is, so give her a call if you’re wondering.", act: "CALL" },
     error: { icon: "offline", head: "We can’t load Mom’s readings", text: "This is a connection problem. It tells you nothing about Mom’s health. If you’re worried, call her now.", act: `<button type="button" class="btn" data-retry>Try again</button>CALL2` },
-    stopped: { icon: "stop", head: "Mom has stopped sharing", text: "FamCare is not saving or sharing anything new, and her readings are no longer shown here. This is her choice. She can start again at any time by typing START on WhatsApp.", act: "CALL" },
+    stopped: { icon: "stop", head: "Mom has stopped sharing", text: "FamCare is not saving or sharing anything new, and her readings are no longer shown here. This is her choice. She can start again at any time by typing START in her FamCare chat.", act: "CALL" },
   };
   const gateView = v => v === "loading" ? `<section class="gate" aria-busy="true" role="status"><h1>Loading Mom’s readings</h1><div class="bars" aria-hidden="true"><i></i><i></i><i></i></div><p>No reading is shown until it has fully loaded.</p></section>` : `<section class="gate">${icon(gate[v].icon)}<h1>${gate[v].head}</h1><p>${gate[v].text}</p><div class="acts">${gate[v].act.replace("CALL2", callButton("btn line")).replace("CALL", callButton())}</div></section>`;
 
@@ -155,9 +162,10 @@
   // Saves to the address in data-save. Without that address it stays a preview and saves nothing.
   function join(el) {
     const save = el.dataset.save;
-    el.innerHTML = `<form novalidate>${field("yourname", "Your name", "", 'autocomplete="name" maxlength="80"')}${field("yourphone", "Your WhatsApp number", "We’ll use this only to write to you about joining FamCare. Include your country code if you live outside India.", 'type="tel" inputmode="tel" autocomplete="tel"')}<button class="btn" type="submit">Sign up</button><p class="formerr" role="alert"></p><p class="mock">${save ? `Your name and number are stored in the US with Convex, our online database.${LIVE ? ` <a href="privacy.html">How we use your details</a>` : ""}` : "Preview: this form checks what you type, but does not send or save it."}</p></form>`;
+    el.innerHTML = `<form novalidate>${field("yourname", "Your name", "", 'autocomplete="name" maxlength="80"')}${field("yourphone", "Your phone number", "We’ll use this only to write to you about joining FamCare. Include your country code if you live outside India.", 'type="tel" inputmode="tel" autocomplete="tel"')}<button class="btn" type="submit">Sign up</button><p class="formerr" role="alert"></p><p class="mock">${save ? `Your name and number are stored in the US with Convex, our online database.${LIVE ? ` <a href="privacy.html">How we use your details</a>` : ""}` : "Preview: this form checks what you type, but does not send or save it."}</p></form>`;
     const done = phone => {
-      el.innerHTML = `<div class="done" tabindex="-1"><h2>${save ? "You’re signed up" : "That’s how signing up would work"}</h2><p>${save ? `We’ve saved your name and number, <b>${esc(phone)}</b>. We haven’t contacted your parent.` : "This is a preview, so you have not been added to a list and nothing was saved."}</p><p>We’re starting with a few families. When there’s a place for yours, we’ll write to you. Then your parent decides whether to take part.</p><div class="acts"><a class="btn" href="health.html">See a sample page</a><a class="btn line" href="setup.html">See what happens when you’re invited</a></div></div>`; $(".done", el).focus();
+      if (save) try { localStorage.setItem("famcare-signed-up", "1"); } catch { /* private browsing: the page still works */ }
+      el.innerHTML = `<div class="done" tabindex="-1"><h2>${save ? "You’re signed up" : "That’s how signing up would work"}</h2><p>${save ? `We’ve saved your name and number, <b>${esc(phone)}</b>. We haven’t contacted your parent.` : "This is a preview, so you have not been added to a list and nothing was saved."}</p>${LIVE && save ? `<h3>Next, add your parent</h3><p>Add Mom, Dad, or both. Each gets their own invitation link in Telegram, and decides whether to take part.</p><div class="acts"><a class="btn" href="add.html">Add your parent</a><a class="btn line" href="health.html">See a sample page</a><a class="btn line" href="setup.html">See what happens when you’re invited</a></div>` : `<p>We’re starting with a few families. When there’s a place for yours, we’ll write to you. Then your parent decides whether to take part.</p><div class="acts"><a class="btn" href="health.html">See a sample page</a><a class="btn line" href="setup.html">See what happens when you’re invited</a></div>`}</div>`; $(".done", el).focus();
     };
     $("form", el).onsubmit = async e => {
       e.preventDefault(); const f = e.target, btn = $("button", f), say = m => { $(".formerr", f).textContent = m; };
@@ -179,15 +187,15 @@
   const tick = (state, title, text) => `<li class="${state}"><span class="mark">${state === "yes" ? icon("check") : state === "no" ? icon("stop") : ""}</span><div><h3>${title} <span class="tag">${{ yes: "Agreed", no: "Not agreed", wait: "Waiting", next: "Not started" }[state]}</span></h3><p>${text}</p></div></li>`;
   function setup(el) {
     const form = () => {
-      el.innerHTML = `<h1>Invite your parent</h1><p class="lead">You fill in who they are. They decide, in their own WhatsApp.</p><form novalidate>${field("yourname", "Your name", "Your parent will see this in the invitation.", 'autocomplete="name"')}${field("parentname", "What do you call them?", "Mom, Dad, or any name you use.")}${field("parentphone", "Their WhatsApp number", "", 'type="tel" inputmode="tel"')}<p class="aside">FamCare will ask your parent about their health on WhatsApp, after they agree. You don’t need to fill that in.</p><button class="btn" type="submit">Preview the invitation</button><p class="mock">Preview: please use made-up details. Nothing is sent or saved.</p></form>`;
+      el.innerHTML = `<h1>Invite your parent</h1><p class="lead">You fill in who they are. They decide, in their own Telegram chat.</p><form novalidate>${field("yourname", "Your name", "Your parent will see this in the invitation.", 'autocomplete="name"')}${field("parentname", "What do you call them?", "Mom, Dad, or any name you use.")}${field("parentphone", "Their phone number", "", 'type="tel" inputmode="tel"')}<p class="aside">FamCare will ask your parent about their health in Telegram, after they agree. You don’t need to fill that in.</p><button class="btn" type="submit">Preview the invitation</button><p class="mock">Preview: please use made-up details. Nothing is sent or saved.</p></form>`;
       $("form", el).onsubmit = e => { e.preventDefault(); if (check(e.target, { yourname: "name", parentname: "name", parentphone: "phone" })) { const p = e.target.elements.parentname.value.trim(); invite("pending", p); const pick = $("#scenario"); if (pick) pick.value = "pending"; $("h1", el).focus(); } };
     };
     let who = "Mom";
     const invite = (st, p = who) => {
       who = p; const n = esc(p), s = { pending: ["wait", "next"], saving: ["yes", "wait"], accepted: ["yes", "yes"], declined: ["no", "no"], stopped: ["no", "no"] }[st];
       const head = { pending: `Waiting for ${n} to reply`, saving: `${n} has one more question to answer`, accepted: `${n} has agreed`, declined: `${n} has chosen not to start`, stopped: `${n} has stopped FamCare` }[st];
-      const text = { pending: "The invitation is in their WhatsApp. A phone call to explain why you asked may help.", saving: "They’ve agreed to saving, but not to sharing yet. FamCare has not started, and no health information is being collected.", accepted: `FamCare will now ask ${n} a few health questions, one at a time, and then for a first reading.`, declined: "No readings were saved. It’s their decision, and they can change their mind by typing START.", stopped: "Nothing new is being saved or shared. They can begin again by typing START." }[st];
-      el.innerHTML = `${LIVE ? `<p class="day">Sample page. After you’re invited, this is what you’d see.</p>` : ""}<h1 tabindex="-1">${head}</h1><p class="lead">${text}</p>${st === "declined" ? "" : `<ol class="agree">${st === "stopped" ? tick("no", "Saving readings", "Agreed before, now stopped.") + tick("no", "Sharing readings with you", "Agreed before, now stopped.") : tick(s[0], "Saving readings", `The question: may FamCare save the readings ${n} confirms?`) + tick(s[1], "Sharing readings with you", `The question: may you see every reading ${n} sends?`)}${st === "stopped" ? "" : `<li class="next"><span class="mark"></span><div><h3>First reading <span class="tag">${st === "accepted" ? "Waiting" : "Not started"}</span></h3><p>It appears on your page after ${n} confirms the number.</p></div></li>`}</ol>`}<p class="aside">Only ${n} can answer these questions. You can’t agree for them.</p><div class="acts">${st === "accepted" ? `<a class="btn" href="health.html?state=first">Open the private page</a>` : ""}${LIVE ? `<a class="btn" href="signup.html">Sign up</a>` : `<button type="button" class="btn line" data-back>Back to the details</button>`}</div>`;
+      const text = { pending: "The invitation link opens FamCare in Telegram. A phone call to explain why you asked may help.", saving: "They’ve agreed to saving, but not to sharing yet. FamCare has not started, and no health information is being collected.", accepted: `FamCare will now ask ${n} a few health questions, one at a time, and then for a first reading.`, declined: "No readings were saved. It’s their decision, and they can change their mind by typing START.", stopped: "Nothing new is being saved or shared. They can begin again by typing START." }[st];
+      el.innerHTML = `${LIVE ? `<p class="day">Sample page. After you’re invited, this is what you’d see.</p>` : ""}<h1 tabindex="-1">${head}</h1><p class="lead">${text}</p>${st === "declined" ? "" : `<ol class="agree">${st === "stopped" ? tick("no", "Saving readings", "Agreed before, now stopped.") + tick("no", "Sharing readings with you", "Agreed before, now stopped.") : tick(s[0], "Saving readings", `The question: may FamCare save the readings ${n} confirms?`) + tick(s[1], "Sharing readings with you", `The question: may you see every reading ${n} sends?`)}${st === "stopped" ? "" : `<li class="next"><span class="mark"></span><div><h3>First reading <span class="tag">${st === "accepted" ? "Waiting" : "Not started"}</span></h3><p>It appears on your page after ${n} confirms the number.</p></div></li>`}</ol>`}<p class="aside">Only ${n} can answer these questions. You can’t agree for them.</p><div class="acts">${st === "accepted" ? `<a class="btn" href="health.html?state=first">Open the private page</a>` : ""}${LIVE ? nextStep() : `<button type="button" class="btn line" data-back>Back to the details</button>`}</div>`;
       if (!LIVE) $("[data-back]", el).onclick = () => { form(); const pick = $("#scenario"); if (pick) pick.value = "form"; };
     };
     const show = k => k === "form" ? form() : invite(k);
@@ -215,5 +223,20 @@
     $$("[data-chats]").forEach(chats);
     $$("[data-faq]").forEach(el => el.innerHTML = F.faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join(""));
   });
-  globalThis.UI = { $, $$, F, icon, date, weekday, ago, days, value, unit, name, targetOf, foodText, trend, chart, table, conversation, bubble, facts, status, callButton, latest, visit, recency, boot, byNew, last };
+  // On the public site, once signed up, every "Sign up" link becomes "Add your parent"; once a parent is added, "Open my private page".
+  // A link marked data-keep (such as "New here? Sign up") always stays as it is.
+  if (LIVE) document.addEventListener("DOMContentLoaded", () => {
+    const page = myPage();
+    const links = $$('a[href="signup.html"], a[href="join.html"]').filter(a => !a.closest("form") && !a.hasAttribute("data-keep"));
+    // 31 Dec: only a saved page link for a family that still exists skips Sign up. Having signed up alone no longer does.
+    if (page) links.forEach(a => { a.href = page; a.textContent = "Open my private page"; });
+    // If the family behind the saved page was deleted, forget it and the sign-up too, so this phone starts again at Sign up.
+    const api = document.documentElement.dataset.family;
+    if (page && api) fetch(api, { method: "POST", headers: { Authorization: "Bearer " + page.split("#")[1] }, cache: "no-store", signal: AbortSignal.timeout(15000) }).then(r => {
+      if (r.status !== 401) return;
+      try { localStorage.removeItem("famcare-page"); localStorage.removeItem("famcare-signed-up"); } catch { /* nothing saved */ }
+      links.forEach(a => { a.href = "signup.html"; a.textContent = "Sign up"; });
+    }).catch(() => { /* offline: keep what was saved */ });
+  });
+  globalThis.UI = { LIVE, signedUp, myPage, nextStep, $, $$, F, icon, date, weekday, ago, days, value, unit, name, targetOf, foodText, trend, chart, table, conversation, bubble, facts, status, callButton, latest, visit, recency, boot, byNew, last };
 })();

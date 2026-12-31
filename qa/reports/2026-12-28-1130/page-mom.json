@@ -1,0 +1,241 @@
+{
+ "status": 200,
+ "parent": "Mom",
+ "child": "Asha",
+ "today": "2026-12-28",
+ "view": "page",
+ "readings": [
+  {
+   "type": "bp",
+   "date": "2026-07-15",
+   "time": "",
+   "shown": "136/84",
+   "result": "Above target (under 130/80)",
+   "how": "Sent later, confirmed",
+   "top": 136,
+   "bottom": 84,
+   "nudge": 0
+  },
+  {
+   "type": "sugar",
+   "date": "2026-09-03",
+   "time": "",
+   "shown": "160 mg/dL, before food",
+   "result": "Above target (80 to 130)",
+   "how": "Sent later, confirmed",
+   "food": "before",
+   "value": 160,
+   "nudge": 0
+  },
+  {
+   "type": "bp",
+   "date": "2026-10-10",
+   "time": "",
+   "shown": "144/90",
+   "result": "Above target (under 130/80)",
+   "how": "Sent later, confirmed",
+   "top": 144,
+   "bottom": 90,
+   "nudge": 0
+  },
+  {
+   "type": "bp",
+   "date": "2026-11-20",
+   "time": "",
+   "shown": "138/86",
+   "result": "Above target (under 130/80)",
+   "how": "Sent later, confirmed",
+   "top": 138,
+   "bottom": 86,
+   "nudge": 0
+  },
+  {
+   "type": "sugar",
+   "date": "2026-12-01",
+   "time": "",
+   "shown": "150 mg/dL, before food",
+   "result": "Above target (80 to 130)",
+   "how": "Sent later, confirmed",
+   "food": "before",
+   "value": 150,
+   "nudge": 0
+  },
+  {
+   "type": "sugar",
+   "date": "2026-12-15",
+   "time": "",
+   "shown": "190 mg/dL, after food",
+   "result": "Above target (under 180)",
+   "how": "Sent later, confirmed",
+   "food": "after",
+   "value": 190,
+   "nudge": 0
+  },
+  {
+   "type": "bp",
+   "date": "2026-12-27",
+   "time": "",
+   "shown": "130/82",
+   "result": "Above target (under 130/80)",
+   "how": "Sent later, confirmed",
+   "top": 130,
+   "bottom": 82,
+   "nudge": 0
+  },
+  {
+   "type": "bp",
+   "date": "2026-12-28",
+   "time": "11:02 am",
+   "shown": "128/78",
+   "result": "Within target (under 130/80)",
+   "how": "Typed, confirmed",
+   "top": 128,
+   "bottom": 78,
+   "nudge": -52
+  },
+  {
+   "type": "sugar",
+   "date": "2026-12-28",
+   "time": "11:02 am",
+   "shown": "118 mg/dL, before food",
+   "result": "Within target (80 to 130)",
+   "how": "Typed, confirmed",
+   "food": "before",
+   "value": 118,
+   "nudge": 0
+  },
+  {
+   "type": "bp",
+   "date": "2026-12-28",
+   "time": "11:03 am",
+   "shown": "152/96",
+   "result": "Above target (under 130/80)",
+   "how": "Typed, confirmed",
+   "top": 152,
+   "bottom": 96,
+   "nudge": -39
+  },
+  {
+   "type": "bp",
+   "date": "2026-12-28",
+   "time": "11:03 am",
+   "shown": "190/120",
+   "result": "Very high",
+   "how": "Typed, confirmed",
+   "top": 190,
+   "bottom": 120,
+   "nudge": -26
+  },
+  {
+   "type": "bp",
+   "date": "2026-12-28",
+   "time": "11:06 am",
+   "shown": "135/84",
+   "result": "Above target (under 130/80)",
+   "how": "Typed, confirmed",
+   "top": 135,
+   "bottom": 84,
+   "nudge": -13
+  },
+  {
+   "type": "bp",
+   "date": "2026-12-28",
+   "time": "11:09 am",
+   "shown": "132/84, pulse 76",
+   "result": "Above target (under 130/80)",
+   "how": "Photo, confirmed",
+   "top": 132,
+   "bottom": 84,
+   "nudge": 0
+  },
+  {
+   "type": "sugar",
+   "date": "2026-12-28",
+   "time": "11:09 am",
+   "shown": "142 mg/dL, after food",
+   "result": "Within target (under 180)",
+   "how": "Photo, confirmed",
+   "food": "after",
+   "value": 142,
+   "nudge": 0
+  },
+  {
+   "type": "sugar",
+   "date": "2026-12-28",
+   "time": "11:10 am",
+   "shown": "54 mg/dL",
+   "result": "Low",
+   "how": "Typed, confirmed",
+   "food": "unknown",
+   "value": 54,
+   "nudge": 0
+  }
+ ],
+ "stale": false,
+ "targets": {
+  "bp": {
+   "top": 130,
+   "bottom": 80,
+   "text": "under 130/80"
+  },
+  "before": {
+   "low": 80,
+   "high": 130,
+   "text": "80 to 130"
+  },
+  "after": {
+   "high": 180,
+   "text": "under 180"
+  }
+ },
+ "reports": [
+  {
+   "date": "2026-12-14",
+   "tests": [
+    {
+     "name": "HbA1c",
+     "shown": "7.4%",
+     "range": "4.0 - 5.6",
+     "outside": true
+    },
+    {
+     "name": "Fasting sugar",
+     "shown": "128 mg/dL",
+     "range": "70 - 100",
+     "outside": true
+    },
+    {
+     "name": "Sugar after food",
+     "shown": "164 mg/dL",
+     "range": "< 140",
+     "outside": true
+    }
+   ]
+  }
+ ],
+ "visit": {
+  "date": "2027-01-15",
+  "days": 18
+ },
+ "notes": [
+  {
+   "level": "now",
+   "text": "Call Mom now. Their sugar 54 mg/dL is low. Ask them to take 3 teaspoons of sugar if they can swallow. If they cannot wake or swallow, or have fits, they need 108 and nothing by mouth.",
+   "confirmed": false,
+   "when": "Today, 11:10 am"
+  },
+  {
+   "level": "today",
+   "text": "Call Mom and help them speak to a doctor today. Their BP 190/120 is very high. They say they have no warning signs.",
+   "confirmed": false,
+   "when": "Today, 11:03 am"
+  },
+  {
+   "level": "today",
+   "text": "Please call Mom. Our last message may not have reached them.",
+   "confirmed": true,
+   "when": "Today, 11:01 am"
+  }
+ ],
+ "phone": "+919876543210"
+}

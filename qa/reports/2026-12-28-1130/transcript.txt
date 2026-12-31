@@ -1,0 +1,191 @@
+Mom > my invitation code is (code)
+   < Welcome to FamCare, Mom. Asha invited you. FamCare is a simple helper that keeps your BP and sugar readings in one place. When you check, you send us the number, and we save it. /  / We are not a doctor or an ambulance. /  / It is your choice, and you can stop at any time by typing STOP. /  / Do you agree to us saving your readings?   [I agree | I do not agree]
+(the line above is the Telegram start message with Mom's invitation code)
+Mom > [tap I agree]
+   < Asha will see every reading you send. If a reading needs quick action, Asha may see it before you confirm the number. /  / You can stop this at any time. Type STOP. /  / Do you agree?   [I agree | I do not agree]
+Mom > [tap I agree]
+   < Thank you, Mom. Now a few short questions, so we compare your readings with the right target for you. /  / "Not sure" is always a fine answer.   (menu)
+   < Asha told us: /  / Hypertension (BP): Yes / Diabetes (sugar): Yes / Diabetes type: Type 2 / Insulin injections: No / Age: 64 /  / Is that right?   [Yes, that's right | Something is wrong]
+Mom > [tap Yes, that's right]
+   < What word did your doctor use: hypertension, or borderline?   [Hypertension | Borderline | Not sure]
+Mom > [tap Hypertension]
+   < Has a doctor told you that you have kidney or heart disease?   [Yes | No | Not sure]
+Mom > [tap No]
+   < Thank you, Mom. You are all set. /  / To send BP, type it like this: / BP 128/78 /  / To send sugar, type it like this: / sugar 110 before food /  / Or tap BP, Sugar or Report below. /  / We will ask you to check each number before we save it. Asha will see it too. /  / Type HELP to see this again. If you feel unwell, please call your doctor or visit a clinic.   (menu)
+Mom > BP
+   < Please type your BP, like 128/78. Or send a photo of your BP machine.   (menu)
+Mom > 128/78
+   < Thank you. BP 128/78, taken just now. /  / Is that right?   [Yes | Wrong number | Taken earlier]
+Mom > [tap Yes]
+   < Saved: BP 128/78. This reading is within your target (under 130/80). /  / If you feel unwell, call your doctor, whatever the number says.   (menu)
+   < Do you have a date for your next doctor visit? Please type it, such as 28 Dec.   [Not booked yet]
+Mom > [tap Not booked yet]
+   < That is fine. When you have a date, type VISIT.   (menu)
+Mom > Sugar
+   < Please type your sugar number, like 140. Or send a photo of your sugar meter.   (menu)
+Mom > 118
+   < Was this sugar reading before food or after food?   [Before food | After food | Not sure]
+Mom > [tap Before food]
+   < Thank you. Sugar 118 mg/dL, before food, taken just now. /  / Is that right?   [Yes | Wrong number | Taken earlier]
+Mom > [tap Yes]
+   < Saved: sugar 118 mg/dL, before food. This reading is within your target (80 to 130). /  / If you feel unwell, call your doctor, whatever the number says.   (menu)
+Mom > BP 152/96
+   < Thank you. BP 152/96, taken just now. /  / Is that right?   [Yes | Wrong number | Taken earlier]
+Mom > [tap Yes]
+   < Please check once more tomorrow. Sit and rest for 5 minutes before you check. If you feel unwell, call your doctor. /  / Saved: BP 152/96. Your target is under 130/80. One reading is only one reading, and it can go up for many reasons. Thank you for checking.   (menu)
+Mom > BP 190/120
+   < Call 108 now if you have any of these: / • Chest pain or trouble breathing / • Headache, dizziness or confusion / • Trouble seeing, speaking or swallowing / • Sudden weakness /  / Your BP 190/120 is very high. /  / Do you have any of these now?   [Yes | No | Wrong number]
+Mom > [tap No]
+   < Call your doctor today. Your BP 190/120 is very high, even if you feel fine. /  / If you cannot reach your doctor, go to a clinic or hospital today. Do not take extra tablets unless your doctor tells you. /  / Call 108 if you get any of the signs we listed.   (menu)
+   < Thank you. BP 190/120, taken just now. /  / Is that right?   [Yes | Wrong number | Taken earlier]
+Mom > [tap Yes]
+   < Saved: BP 190/120. Thank you for checking.   (menu)
+Mom > BP 130/82
+   < Thank you. BP 130/82, taken just now. /  / Is that right?   [Yes | Wrong number | Taken earlier]
+Mom > [tap Taken earlier]
+   < When was it taken? Tap Yesterday, or type the date, such as 12 Dec.   [Today | Yesterday]
+Mom > [tap Yesterday]
+   < Saved: BP 130/82, taken on 27 Dec. Thank you for checking.   (menu)
+Mom > BP 138/86 on 20 Nov
+   < Thank you. BP 138/86, taken on 20 Nov. /  / Is that right?   [Yes | Wrong number | Wrong date]
+Mom > [tap Yes]
+   < Saved: BP 138/86, taken on 20 Nov. Thank you for checking.   (menu)
+Mom > BP 144/90 on 10 Oct
+   < Thank you. BP 144/90, taken on 10 Oct. /  / Is that right?   [Yes | Wrong number | Wrong date]
+Mom > [tap Yes]
+   < Saved: BP 144/90, taken on 10 Oct. Thank you for checking.   (menu)
+Mom > BP 136/84 on 15 Jul
+   < Thank you. BP 136/84, taken on 15 Jul. /  / Is that right?   [Yes | Wrong number | Wrong date]
+Mom > [tap Yes]
+   < Saved: BP 136/84, taken on 15 Jul. Thank you for checking.   (menu)
+Mom > sugar 150 before food on 1 Dec
+   < Thank you. Sugar 150 mg/dL, before food, taken on 1 Dec. /  / Is that right?   [Yes | Wrong number | Wrong date]
+Mom > [tap Yes]
+   < Saved: sugar 150 mg/dL, before food, taken on 1 Dec. Thank you for checking.   (menu)
+Mom > sugar 160 before food on 3 Sep
+   < Thank you. Sugar 160 mg/dL, before food, taken on 3 Sep. /  / Is that right?   [Yes | Wrong number | Wrong date]
+Mom > [tap Yes]
+   < Saved: sugar 160 mg/dL, before food, taken on 3 Sep. Thank you for checking.   (menu)
+Mom > sugar 190 after food 15 Dec
+   < Thank you. Sugar 190 mg/dL, after food, taken on 15 Dec. /  / Is that right?   [Yes | Wrong number | Wrong date]
+Mom > [tap Yes]
+   < Saved: sugar 190 mg/dL, after food, taken on 15 Dec. Thank you for checking.   (menu)
+Mom > BP 153/84
+   < Thank you. BP 153/84, taken just now. /  / Is that right?   [Yes | Wrong number | Taken earlier]
+Mom > [tap Wrong number]
+   < No problem. Please type the number again. /  / For example: BP 128/78, or sugar 110 before food.   (menu)
+Mom > BP 135/84
+   < Thank you. BP 135/84, taken just now. /  / Is that right?   [Yes | Wrong number | Taken earlier]
+Mom > [tap Yes]
+   < Please check once more tomorrow. Sit and rest for 5 minutes before you check. If you feel unwell, call your doctor. /  / Saved: BP 135/84. Your target is under 130/80. One reading is only one reading, and it can go up for many reasons. Thank you for checking.   (menu)
+Mom > [tap old Yes]
+   < That button is from an earlier message, so we did not use it. Please use the buttons on the latest message, or tap BP, Sugar or Report below.   (menu)
+Mom > [tap old Yes]
+   < That button is from an earlier message, so we did not use it. Please use the buttons on the latest message, or tap BP, Sugar or Report below.   (menu)
+Mom > BP 145/95
+   < Thank you. BP 145/95, taken just now. /  / Is that right?   [Yes | Wrong number | Taken earlier]
+Mom > [tap Wrong number]
+   < No problem. Please type the number again. /  / For example: BP 128/78, or sugar 110 before food.   (menu)
+Mom > hi
+   < Hi Mom 👋 We have not saved the last number. What would you like to send? Tap BP, Sugar or Report below. /  / You can also type it, like BP 128/78, or send a photo of your meter.   (menu)
+Mom > VISIT
+   < Do you have a date for your next doctor visit? Please type it, such as 28 Dec.   [Not booked yet]
+Mom > 15 Jan
+   < Your next doctor visit is on Friday, 15 Jan 2027. Is this correct?   [Yes | Wrong date]
+Mom > [tap Yes]
+   < Saved. Your next doctor visit is on 15 Jan 2027. Asha will see the date too.   (menu)
+Mom > HELP
+   < To send BP, type it like this: / BP 128/78 /  / To send sugar, type it like this: / sugar 110 before food /  / Or tap BP, Sugar or Report below. /  / To tell us your next doctor visit, type VISIT. / To stop reminders, type NO REMINDERS. / To change your language, type LANGUAGE. / To stop, type STOP. /  / If you feel unwell or have a health question, please call your doctor or visit a clinic. In an emergency, call 108.   (menu)
+Mom > LANGUAGE
+   < Which language would you like FamCare to use?   [English | Tamil (தமிழ்)]
+Mom > [tap English]
+   < Thank you. We will write in English.   (menu)
+Mom > NO REMINDERS
+   < Okay. We will not send reminders. You can still send readings any time. To get reminders again, type REMINDERS ON.   (menu)
+Mom > [photo, as WhatsApp sends it; the media cannot be fetched on the test copy]
+   < Thank you. We are reading your photo. This takes a few seconds.   (menu)
+   < Sorry, we could not read the numbers clearly. Please type them. /  / For example: BP 128/78, or sugar 110 before food.   (menu)
+Mom > [BP meter photo, read by the real AI]
+   < We read these numbers from your photo. Please check them carefully.
+   < Thank you. BP 132/84, pulse 76, taken just now. /  / Is that right?   [Yes | Wrong number | Taken earlier]
+Mom > [tap Yes]
+   < Please check once more tomorrow. Sit and rest for 5 minutes before you check. If you feel unwell, call your doctor. /  / Saved: BP 132/84, pulse 76. Your target is under 130/80. One reading is only one reading, and it can go up for many reasons. Thank you for checking.   (menu)
+Mom > [sugar meter photo, read by the real AI]
+   < We read these numbers from your photo. Please check them carefully.
+   < Was this sugar reading before food or after food?   [Before food | After food | Not sure]
+Mom > [tap After food]
+   < Thank you. Sugar 142 mg/dL, after food, taken just now. /  / Is that right?   [Yes | Wrong number | Taken earlier]
+Mom > [tap Yes]
+   < Saved: sugar 142 mg/dL, after food. This reading is within your target (under 180). /  / If you feel unwell, call your doctor, whatever the number says.   (menu)
+Mom > [blood report PDF, read by the real AI]
+   < We read this from your report of 14 Dec: /  / HbA1c: 7.4% / Fasting sugar: 128 mg/dL / Sugar after food: 164 mg/dL /  / Is that right?   [Yes, that's right | Something is wrong]
+Mom > [tap Yes, that's right]
+   < Thank you. Saved. Asha will see these results too. Please talk to your doctor about what they mean for you.   (menu)
+Mom > sugar 54
+   < If you can swallow, take 3 teaspoons of sugar now. You can mix it in water. /  / Your sugar 54 mg/dL is low. Please do this even if you feel fine, then sit down. /  / If someone cannot wake or swallow, or is having fits, give nothing by mouth. Call 108.   [I took sugar | I need help | Wrong number]
+Mom > [tap I took sugar]
+   < Thank you. That was the right thing to do. /  / Please stay sitting. In 15 minutes we will ask you to check your sugar again.   (menu)
+   < Thank you. Sugar 54 mg/dL, taken just now. /  / Is that right?   [Yes | Wrong number | Taken earlier]
+Mom > [tap Yes]
+   < Saved: sugar 54 mg/dL. Thank you for checking.   (menu)
+Dad > my invitation code is (code)
+   < Welcome to FamCare, Dad. Asha invited you. FamCare is a simple helper that keeps your BP and sugar readings in one place. When you check, you send us the number, and we save it. /  / We are not a doctor or an ambulance. /  / It is your choice, and you can stop at any time by typing STOP. /  / Do you agree to us saving your readings?   [I agree | I do not agree]
+Dad > [tap I agree]
+   < Asha will see every reading you send. If a reading needs quick action, Asha may see it before you confirm the number. /  / You can stop this at any time. Type STOP. /  / Do you agree?   [I agree | I do not agree]
+Dad > [tap I agree]
+   < Thank you, Dad. Now a few short questions, so we compare your readings with the right target for you. /  / "Not sure" is always a fine answer.   (menu)
+   < Asha told us: /  / Diabetes (sugar): Yes / Diabetes type: Type 2 / Insulin injections: Yes / Age: 70 /  / Is that right?   [Yes, that's right | Something is wrong]
+Dad > [tap Yes, that's right]
+   < Has a doctor told you that you have hypertension (BP)?   [Yes | No | Not sure]
+Dad > [tap No]
+   < Has a doctor told you that you have kidney or heart disease?   [Yes | No | Not sure]
+Dad > [tap No]
+   < Thank you, Dad. You are all set. /  / To send sugar, type it like this: / sugar 110 before food /  / Or tap BP, Sugar or Report below. /  / We will ask you to check each number before we save it. Asha will see it too. /  / Type HELP to see this again. If you feel unwell, please call your doctor or visit a clinic.   (menu)
+Dad > sugar 165 after food
+   < Thank you. Sugar 165 mg/dL, after food, taken just now. /  / Is that right?   [Yes | Wrong number | Taken earlier]
+Dad > [tap Yes]
+   < Saved: sugar 165 mg/dL, after food. This reading is within your target (under 180). /  / If you feel unwell, call your doctor, whatever the number says.   (menu)
+   < Do you have a date for your next doctor visit? Please type it, such as 28 Dec.   [Not booked yet]
+Mom > my invitation code is (code)
+   < Welcome to FamCare, Mom. Asha invited you. FamCare is a simple helper that keeps your BP and sugar readings in one place. When you check, you send us the number, and we save it. /  / We are not a doctor or an ambulance. /  / It is your choice, and you can stop at any time by typing STOP. /  / Do you agree to us saving your readings?   [I agree | I do not agree]
+Mom > [tap I agree]
+   < Asha will see every reading you send. If a reading needs quick action, Asha may see it before you confirm the number. /  / You can stop this at any time. Type STOP. /  / Do you agree?   [I agree | I do not agree]
+Mom > [tap I agree]
+   < Thank you, Mom. Now a few short questions, so we compare your readings with the right target for you. /  / "Not sure" is always a fine answer.   (menu)
+   < Asha told us: /  / Hypertension (BP): Yes / Diabetes (sugar): No / Age: 66 /  / Is that right?   [Yes, that's right | Something is wrong]
+Mom > [tap Yes, that's right]
+   < What word did your doctor use: hypertension, or borderline?   [Hypertension | Borderline | Not sure]
+Mom > [tap Not sure]
+   < Has a doctor told you that you have kidney or heart disease?   [Yes | No | Not sure]
+Mom > [tap No]
+   < Thank you, Mom. You are all set. /  / To send BP, type it like this: / BP 128/78 /  / Or tap BP, Sugar or Report below. /  / We will ask you to check each number before we save it. Asha will see it too. /  / Type HELP to see this again. If you feel unwell, please call your doctor or visit a clinic.   (menu)
+Mom > BP 126/80
+   < Thank you. BP 126/80, taken just now. /  / Is that right?   [Yes | Wrong number | Taken earlier]
+Mom > [tap Yes]
+   < Saved: BP 126/80. Thank you for checking.   (menu)
+   < Do you have a date for your next doctor visit? Please type it, such as 28 Dec.   [Not booked yet]
+Mom > [15 minutes pass after the low sugar]
+   < Please check your sugar again now, and type the number. /  / For example: sugar 92.   [I cannot check | I need help]
+Mom > sugar 96
+   < Thank you. Sugar 96 mg/dL, taken just now. /  / Is that right?   [Yes | Wrong number | Taken earlier]
+Mom > [tap Yes]
+   < Thank you. Your sugar 96 mg/dL is no longer low. We have saved it. /  / Eat your next meal on time. Tell your doctor about the low reading at your next visit. /  / If you feel unwell again, check your sugar again.   (menu)
+Mom > STOP
+   < FamCare has stopped. We will not save anything new, and Asha can no longer see your readings. /  / Your saved readings are still here. Would you like us to delete them?   [Delete my readings | Keep my readings]
+Mom > [tap Keep my readings]
+   < FamCare has stopped. We will not save or share anything new. To begin again, type START.
+Mom > BP 128/80
+   < FamCare has stopped. We will not save or share anything new. To begin again, type START.
+Mom > START
+   < Welcome to FamCare, Mom. Asha invited you. FamCare is a simple helper that keeps your BP and sugar readings in one place. When you check, you send us the number, and we save it. /  / We are not a doctor or an ambulance. /  / It is your choice, and you can stop at any time by typing STOP. /  / Do you agree to us saving your readings?   [I agree | I do not agree]
+Mom > [tap I agree]
+   < Asha will see every reading you send. If a reading needs quick action, Asha may see it before you confirm the number. /  / You can stop this at any time. Type STOP. /  / Do you agree?   [I agree | I do not agree]
+Mom > [tap I agree]
+Mom > BP 127/79
+   < Thank you. BP 127/79, taken just now. /  / Is that right?   [Yes | Wrong number | Taken earlier]
+Mom > [tap Yes]
+   < Saved: BP 127/79. This reading is within your target (under 130/80). /  / If you feel unwell, call your doctor, whatever the number says.   (menu)
+Mom > DELETE
+   < We will delete your readings, health answers and doctor visit date. This cannot be undone. /  / Shall we delete them?   [Yes, delete | No, keep]
+Mom > [tap Yes, delete]
+   < Done. We have deleted your readings, health answers and doctor visit date. /  / Thank you for trying FamCare. To begin again one day, type START.

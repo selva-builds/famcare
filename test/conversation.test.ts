@@ -66,9 +66,14 @@ test("taken earlier keeps its own date", () => {
   assert.equal(s.takenOn, "2026-12-12"); assert.equal(s.takenJustNow, false);
   assert.equal(talk(["152/94", "Taken earlier", "Yesterday"], agreed()).saved[0].takenOn, "2026-12-18");
 });
+test("a reading with a date that has not come yet asks when, and is not saved as just now", () => {
+  const r = talk(["BP 128/78 on 28 Dec"], agreed()); assert.match(r.last, /When was it taken/); assert.equal(r.chat.step.at, "when");
+  const s = talk(["BP 128/78 on 28 Dec", "Yesterday", "Yes"], agreed()); assert.equal(s.saved.length, 1); assert.notEqual(s.saved[0].takenOn, undefined);
+});
 test("a future or impossible date is not accepted", () => {
   for (const d of ["20 Dec 2026", "31 Feb", "soon"]) assert.deepEqual(talk(["152/94", "Taken earlier", d], agreed()).saved, [], d);
-  assert.equal(parsePastDate("28 Dec", now), "2025-12-28");
+  assert.equal(parsePastDate("28 Dec", now), undefined); // a few days ahead: a typo, so we ask again
+  assert.equal(parsePastDate("28 Mar", now), "2026-03-28");
 });
 test("India's date is used near midnight", () => {
   const late = new Date("2026-12-19T19:00:00Z"); // 12:30 am on 20 Dec in India
@@ -96,3 +101,70 @@ test("an unclear message repeats the open question", () => {
 test("an unlikely value is never offered for saving", () => assert.deepEqual(talk(["94/152", "yes"], agreed()).saved, []));
 test("after an unlikely value, yes cannot save the older pending reading", () =>
   assert.deepEqual(talk(["152/94", "1420/94", "yes"], agreed()).saved, []));
+
+// Feedback #3, #4, #5: BP / Sugar / Report buttons, "sugar" typed alone, and no getting stuck after "Wrong number".
+const ready = () => talk(["Yes", "Hypertension", "No", "Not sure", "64"], agreed()).chat; // set up, so the buttons are showing
+test("tapping Sugar, then a bare number, is read as sugar", () => {
+  const r = talk(["🩸 Sugar"], ready());
+  assert.equal(r.chat.step.at, "expect"); assert.match(r.last, /type your sugar number/);
+  const s = talk(["140", "After food", "yes"], r.chat);
+  assert.deepEqual(s.readings, [sugar(140, "after")]);
+});
+test("tapping BP, then a bare number, is read as BP", () => {
+  assert.deepEqual(talk(["🩺 BP", "132/84", "yes"], ready()).readings, [bp(132, 84)]);
+  assert.match(talk(["🩺 BP", "132"], ready()).last, /bottom number/);
+});
+test("tapping Report asks for a photo of the report", () => assert.match(talk(["📄 Report"], ready()).last, /photo of your blood test report/));
+test("'sugar' or 'I want to send sugar' typed alone asks for the number, never 'did not understand'", () => {
+  for (const t of ["sugar", "Sugar", "I want to send sugar", "send my sugar reading", "BP", "blood pressure"]) {
+    const r = talk([t], ready()); assert.equal(r.chat.step.at, "expect", t); assert.doesNotMatch(r.last, /did not understand/, t);
+  }
+});
+test("switching to sugar after a wrong BP drops the BP and takes the sugar", () => {
+  const r = talk(["152/94", "Wrong number", "🩸 Sugar", "140", "Before food", "yes"], ready());
+  assert.deepEqual(r.readings, [sugar(140, "before")]);
+});
+test("hi after Wrong number greets and lets go, instead of asking again", () => {
+  const r = talk(["152/94", "Wrong number", "hi"], ready());
+  assert.match(r.last, /^Hi Meena 👋 We have not saved the last number/); assert.equal(r.chat.step.at, "ready"); assert.deepEqual(r.chat.queue, []);
+  assert.deepEqual(talk(["yes"], r.chat).saved, []); // a late yes cannot save the wrong number
+});
+test("after Wrong number, one unclear reply asks again; a second lets go", () => {
+  const once = talk(["152/94", "Wrong number", "hmm"], ready());
+  assert.match(once.last, /type the number again/); assert.equal(once.chat.step.at, "retype");
+  const twice = talk(["what"], once.chat);
+  assert.match(twice.last, /we have not saved that reading/); assert.equal(twice.chat.step.at, "ready"); assert.deepEqual(twice.chat.queue, []);
+});
+test("after an urgent number was wrong, the bot keeps asking firmly", () => {
+  const r = talk(["BP 190/125", "Wrong number", "hi", "what"], ready());
+  assert.match(r.last, /Please type the correct number now/); assert.equal(r.chat.step.at, "retype");
+});
+test("a greeting gets hello and the buttons; HELP always shows how to send sugar", () => {
+  const h = handle(ready(), { text: "hi", now });
+  assert.match(h.replies[0].text, /^Hi Meena 👋 What would you like to send/); assert.equal(h.replies[0].menu, true);
+  const bpOnly = ready();
+  assert.match(talk(["HELP"], bpOnly).last, /sugar 110 before food/);
+});
+test("a thumbs-up is still a thank-you, not lost", () => assert.doesNotMatch(talk(["👍"], ready()).last, /did not understand/));
+
+test("Start after clearing the chat greets with the menu, also mid-reading", () => {
+  const r = talk(["start"], ready());
+  assert.match(r.last, /Hi Meena/); assert.equal(r.chat.step.at, "ready");
+  const mid = talk(["152/94", "Wrong number", "start"], ready());
+  assert.match(mid.last, /Hi Meena/);
+});
+test("a sugar with a day-number date, sent while the bot asks when, is not lost", () => {
+  const r = talk(["BP 128/78 on 28 Dec", "sugar 110 fasting on 12 Dec", "Yesterday", "Yes", "Yes", "Yes"], agreed());
+  assert.ok(r.saved.some(x => x.reading.type === "sugar"), "sugar saved");
+  assert.ok(r.saved.some(x => x.reading.type === "bp"), "BP saved");
+});
+test("'this morning' or 'just now' answers 'When was it taken?' as today; 'not sure' saves nothing and says so", () => {
+  for (const a of ["this morning", "Just now", "tonight"]) { const r = talk(["BP 128/78 on 28 Dec", a, "Yes"], agreed()); assert.equal(r.saved.length, 1, a); assert.equal(r.saved[0].takenOn, "2026-12-19", a); }
+  const n = talk(["BP 128/78 on 28 Dec", "not sure"], agreed()); assert.deepEqual(n.saved, []); assert.match(n.last, /not saved that reading/); assert.notEqual(n.chat.step.at, "when");
+});
+test("a dot date after 'on' or with a year is a date; sugar and HbA1c decimals stay numbers", () => {
+  const r = talk(["BP 140/90 on 2.11", "Yes"], agreed()); assert.equal(r.saved.length, 1); assert.equal(r.saved[0].takenOn, "2026-11-02");
+  const y = talk(["BP 140/90 2.11.2026", "Yes"], agreed()); assert.equal(y.saved[0]?.takenOn, "2026-11-02");
+  assert.equal(parsePastDate("sugar 5.6 mmol", now), undefined); assert.equal(parsePastDate("HbA1c 7.2", now), undefined);
+  assert.equal(parsePastDate("on 2/11", now), "2026-11-02");
+});

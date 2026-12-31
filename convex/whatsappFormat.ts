@@ -1,5 +1,5 @@
 // Plain functions for WhatsApp messages: no database and no network, so they can be tested on their own.
-import type { Out } from "../src/messages.ts";
+import { MENU, type Out } from "../src/messages.ts";
 
 // photoId: where to download the photo or PDF from (Telegram file id, or WhatsApp media id). photoMime: its type.
 export type Incoming = { id: string; from: string; text: string; hasPhoto: boolean; sentAt: number; tapOf?: string; photoId?: string; photoMime?: string };
@@ -39,7 +39,8 @@ export function readMessages(body: any, numberId: string | undefined): Incoming[
     for (const m of list(value.messages)) {
       if (typeof m?.id !== "string" || typeof m.from !== "string" || m.type === "reaction") continue;
       const tap = m.interactive?.button_reply;
-      const tapOf = tap ? String(tap.id ?? "").split("-")[0] : undefined;
+      // A BP / Sugar / Report menu button counts as typed text, as it does on Telegram: it is never an "older button".
+      const tapOf = tap && !String(tap.id ?? "").startsWith("menu-") ? String(tap.id ?? "").split("-")[0] : undefined;
       found.push({
         id: m.id, from: m.from,
         text: String(m.text?.body ?? tap?.title ?? m.image?.caption ?? m.document?.caption ?? "").slice(0, 1000),
@@ -68,6 +69,11 @@ export function shapeOf(body: any, numberId: string | undefined): string {
 
 export function toWhatsApp(to: string, out: Out) {
   const base = { messaging_product: "whatsapp", recipient_type: "individual", to };
+  // WhatsApp has no lasting menu like Telegram's, so a message that says "tap BP, Sugar or Report below" brings them as buttons.
+  if (!out.buttons && out.menu && out.text.length <= 1024) return { ...base, type: "interactive", interactive: {
+    type: "button", body: { text: out.text },
+    action: { buttons: MENU.map((title, i) => ({ type: "reply", reply: { id: `menu-${i}`, title } })) },
+  } };
   if (!out.buttons) return { ...base, type: "text", text: { body: out.text, preview_url: false } };
   return { ...base, type: "interactive", interactive: {
     type: "button", body: { text: out.text },

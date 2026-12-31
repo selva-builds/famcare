@@ -17,7 +17,7 @@
   const targets = { bp: { top: 130, bottom: 80, text: "under 130/80" }, before: { low: 80, high: 130, text: "80 to 130" }, after: { high: 180, text: "under 180" }, hba1c: { text: "7% or less" } };
 
   // Replies below are copied from the working chat in src/messages.ts. `draft` marks wording that is designed but not built.
-  const agreeSave = { from: "famcare", text: "Hello Meena. Arun invited you to FamCare. FamCare is a simple helper that keeps your BP and sugar readings in one place. When you check, you send us the number, and we save it.\n\nWe are not a doctor or an ambulance.\n\nIt is your choice, and you can stop at any time by typing STOP.\n\nDo you agree to us saving your readings?", buttons: ["I agree", "I do not agree"] };
+  const agreeSave = { from: "famcare", text: "Welcome to FamCare, Meena. Arun invited you. FamCare is a simple helper that keeps your BP and sugar readings in one place. When you check, you send us the number, and we save it.\n\nWe are not a doctor or an ambulance.\n\nIt is your choice, and you can stop at any time by typing STOP.\n\nDo you agree to us saving your readings?", buttons: ["I agree", "I do not agree"] };
   const agreeShare = { from: "famcare", text: "Arun will see every reading you send. If a reading needs quick action, Arun may see it before you confirm the number.\n\nYou can stop this at any time. Type STOP.\n\nDo you agree?", buttons: ["I agree", "I do not agree"] };
   const me = text => ({ from: "parent", text });
   const ask = { buttons: ["Yes", "Wrong number", "Taken earlier"] };
@@ -45,13 +45,13 @@
     attention: { label: "Illustration: Needs attention", view: "page", status: "attention", ...full },
   };
   const faq = [
-    ["Does my parent need to install anything?", "No. They use the WhatsApp they already have. You open a private web page."],
+    ["Does my parent need to install anything?", "Only Telegram, a free chat app like WhatsApp, if they don’t have it already. WhatsApp is coming soon. You open a private web page."],
     ["What does “confirmed” mean?", "FamCare repeats the number back and asks if it’s right. It saves the reading only after your parent says yes. If something is unclear, it asks again instead of guessing."],
     ["Who can see the readings?", "Your parent agrees to share with you by name, and can stop at any time by typing STOP. We’re still deciding how long readings are kept after someone stops. We’ll tell families before they start."],
     ["Does a doctor check the readings?", "No. No doctor looks at readings inside FamCare. The page shows readings beside guideline targets. It won’t suggest what to do until a doctor has approved those messages. Your parent keeps seeing their own doctor."],
     ["Will it warn me in an emergency?", "Please don’t rely on it for that. FamCare shows what your parent has sent. It does not watch over them, and it is not an emergency service. In an emergency, call 108."],
     ["Where is AI used?", "Only to read photos of meters and lab reports. Your parent confirms what it read. AI does not decide what a reading means."],
-    ["Can I use it today?", "Not yet. We’re still building it, and will begin with a few families. Signing up does not start the service."],
+    ["Can I use it today?", "Yes. Sign up, add your parent, and send them their invitation link. FamCare starts once they agree in Telegram."],
   ];
   globalThis.FAM = { today, faq, parent: "Mom", targets, chats, scenarios, shift };
 })();

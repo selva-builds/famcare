@@ -4,7 +4,7 @@ import { internal } from "./_generated/api";
 import { checkDetails } from "./details";
 import { checkInvite } from "./inviteForm";
 import { newFamily } from "./families";
-import { codeIn, scramble } from "./secrets";
+import { codeIn, newKey, scramble } from "./secrets";
 import { callTelegram } from "./telegram";
 import { fromTelegram, readUpdate } from "./telegramFormat";
 import { failedDeliveries, shapeOf, readMessages, signedByMeta } from "./whatsappFormat";
@@ -51,7 +51,7 @@ http.route({
   }),
 });
 
-// The "Add your parent" form. Only for families we gave an access code to.
+// The "Add your parent" form. Open to everyone since 22 Dec.
 http.route({
   path: "/invite", method: "POST",
   handler: httpAction(async (ctx, request) => {
@@ -60,11 +60,16 @@ http.route({
     const reply = (status: number, body: object) => Response.json(body, { status, headers: { ...headers(origin!), "Cache-Control": "no-store" } });
     const text = await request.text();
     let body: unknown = null;
-    if (text.length <= 2000) try { body = JSON.parse(text); } catch { /* handled as missing details */ }
-    const d = checkInvite(body, env.FAMILY_ACCESS_CODES);
-    if (!d.ok) return reply(d.field === "access" ? 401 : 400, { field: d.field, message: d.message });
-    const made = await newFamily(ctx, d.form);
-    return reply(200, { parent: d.form.parent, telegramLink: made.telegramLink, message: made.messageForParentToSend, childPageKey: made.childPageKey });
+    if (text.length <= 4000) try { body = JSON.parse(text); } catch { /* handled as missing details */ } // two parents need more room than one
+    const d = checkInvite(body);
+    if (!d.ok) return reply(400, { field: d.field, ...(d.index === undefined ? {} : { index: d.index }), message: d.message });
+    // One private page for the child, one Telegram link per parent.
+    const key = newKey(), parents = [];
+    for (const p of d.form.parents) {
+      const made = await newFamily(ctx, { ...p, child: d.form.child, key });
+      parents.push({ parent: p.parent, telegramLink: made.telegramLink, message: made.messageForParentToSend });
+    }
+    return reply(200, { ...parents[0], parents, childPageKey: key });
   }),
 });
 

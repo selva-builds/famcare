@@ -11,7 +11,7 @@ const agree = () => new Phone().say("Hi", "I agree", "I agree");
 const setUp = (...answers: string[]) => agree().say(...(answers.length ? answers : ["Yes", "Hypertension", "Yes", "Type 2", "No", "No", "64"]));
 
 test("the whole setup ends with instructions made for this parent", () => {
-  const p = setUp(); assert.match(p.last, /Thank you, Meena\. You are all set/); assert.match(p.last, /BP 128\/78/); assert.match(p.last, /sugar 110 before food/); assert.match(p.last, /HELP/); assert.match(p.last, /108/);
+  const p = setUp(); assert.match(p.last, /Thank you, Meena\. You are all set/); assert.match(p.last, /BP 128\/78/); assert.match(p.last, /sugar 110 before food/); assert.match(p.last, /HELP/); assert.match(p.last, /call your doctor or visit a clinic/); assert.doesNotMatch(p.last, /108/);
   const bpOnly = setUp("Yes", "Hypertension", "No", "No", "64"); assert.match(bpOnly.last, /BP 128\/78/); assert.doesNotMatch(bpOnly.last, /sugar/);
   const sugarOnly = setUp("No", "Yes", "Type 2", "No", "No", "64"); assert.doesNotMatch(sugarOnly.last, /128\/78/); assert.match(sugarOnly.last, /sugar 110/);
   const unsure = setUp("Not sure", "Not sure", "Not sure", "Not sure"); assert.match(unsure.last, /BP 128\/78/); assert.match(unsure.last, /sugar 110/);
@@ -29,6 +29,7 @@ test("the visit date is asked once, checked, and saved", () => {
 test("coming dates", () => {
   const now = new Date(start), is = (t: string, want?: string) => assert.equal(parseComingDate(t, now), want, t);
   is("tomorrow", "2026-12-20"); is("1 Jan", "2027-01-01"); is("28/12", "2026-12-28"); is("18 Dec 2026"); is("31 Feb"); is("128/78"); is("12/13"); is("soon");
+  is("10 Dec"); is("18/12"); is("10 Nov", "2027-11-10"); // a few weeks back is a typo; long ago means next year
 });
 
 test("low sugar: help comes first, before the number is confirmed, and the child is told", () => {
@@ -121,7 +122,7 @@ test("whatever is typed: no saving without both agreements and a yes, and nothin
 });
 test("every message fits WhatsApp and avoids banned words", () => {
   const r = "sugar 110 mmol/L, before food", full = { bp: "yes", diabetes: "yes" } as const, name = "M".repeat(60);
-  const all = [say.notOpen(), say.needInvite(), say.agreeSave(name, name), say.agreeShare(name), say.questionsFirst(), say.ready(name, name, full), say.help(full), say.thanks(), say.fine(), say.unclear(full), say.declined(), say.stopped(name), say.stillStopped(), say.eraseCheck(), say.erased(), say.wrongPerson(), say.confirm(r), say.confirm(r, "12 Dec"), say.whichType(1), say.bottomMissing(1), say.food(), say.unit(), say.unitNotSure(), say.unlikely("x"), say.retype(), say.when(), say.whenUnclear(), say.saved(r), say.hba1cLater(), say.photoLater(), say.medicine(), say.visit(), say.visitCheck("x"), say.visitSaved("x", name), say.visitUnclear(), say.visitNone(), say.onTarget(r, "x"), say.checkTomorrow(r, "x", true), say.planVisit(r, "BP", 1, 2), say.doctorThisWeek(r), say.doctorTomorrow(r), say.askDoctorToCheck(r), say.closeToLow(r), say.afterLow(r), say.lowTwice(2), say.emergency(), say.needHelp(name), say.cannotCall(name), say.noted(), say.veryHighBp(r), say.veryHighBpSign(r), say.veryHighBpNoSign(r), say.lowBp(r), say.lowBpSign(r), say.lowBpNoSign(r), say.veryHighSugar(r), say.veryHighSugarSign(), say.veryHighSugarNoSign(r), say.lowSugar(r, true), say.lowSugarHospital(r), say.tookSugar(), say.recheck(), say.stillUnwell(), say.takeSugarAgain(), say.stayWithSomeone(name), say.retypeUrgent(), say.byMistake(), say.anySigns(), say.noSigns(full), say.distress(), say.whichTypeLow(62), say.whose(name), say.notTheirs(), say.savedOld(r, "12 Dec", true), say.lowSugar(r, true, true), say.toldCheck(name, { bp: "yes" }), say.toldWrong(), say.remindReading(name, name, full), say.remindVisit(name, "x"), say.remindersOff(), say.remindersOn(), say.photoReading(), say.photoRead(), say.photoUnclear(), say.reportCheck({ date: "2026-12-12", tests: [{ test: "hba1c", value: 7.2, unit: "%", range: "4.0-5.6", outside: true }] }, "12 Dec"), say.reportSaved(name), say.reportWrong(), say.remindHba1c(name, "x"), say.tamilSoon(name), say.welcome(), say.langAsk(), say.langSaved("ta"), say.langSaved("en"), say.reportUnclear(), say.kept()];
+  const all = [say.notOpen(), say.needInvite(), say.agreeSave(name, name), say.agreeShare(name), say.questionsFirst(), say.questionsFirstTold(name, name), say.ready(name, name, full), say.help(full), say.thanks(), say.fine(), say.unclear(full), say.declined(), say.stopped(name), say.stillStopped(), say.eraseCheck(), say.erased(), say.wrongPerson(), say.confirm(r), say.confirm(r, "12 Dec"), say.whichType(1), say.bottomMissing(1), say.food(), say.unit(), say.unitNotSure(), say.unlikely("x"), say.retype(), say.when(), say.whenUnclear(), say.whenNotSure(), say.saved(r), say.hba1cLater(), say.photoLater(), say.medicine(), say.visit(), say.visitCheck("x"), say.visitSaved("x", name), say.visitUnclear(), say.visitNone(), say.onTarget(r, "x"), say.checkTomorrow(r, "x", true), say.planVisit(r, "BP", 1, 2), say.doctorThisWeek(r), say.doctorTomorrow(r), say.askDoctorToCheck(r), say.closeToLow(r), say.afterLow(r), say.lowTwice(2), say.emergency(), say.needHelp(name), say.cannotCall(name), say.noted(), say.veryHighBp(r), say.veryHighBpSign(r), say.veryHighBpNoSign(r), say.lowBp(r), say.lowBpSign(r), say.lowBpNoSign(r), say.veryHighSugar(r), say.veryHighSugarSign(), say.veryHighSugarNoSign(r), say.lowSugar(r, true), say.lowSugarHospital(r), say.tookSugar(), say.recheck(), say.stillUnwell(), say.takeSugarAgain(), say.stayWithSomeone(name), say.retypeUrgent(), say.byMistake(), say.anySigns(), say.noSigns(full), say.distress(), say.whichTypeLow(62), say.whose(name), say.notTheirs(), say.savedOld(r, "12 Dec", true), say.lowSugar(r, true, true), say.toldCheck(name, { bp: "yes" }), say.toldCheck(name, { bp: "no", diabetes: "yes", diabetesType: "2", insulin: "yes", kidneyHeart: "no", age: 64 }), say.toldWrong(), say.remindReading(name, name, full), say.remindVisit(name, "x"), say.remindersOff(), say.remindersOn(), say.photoReading(), say.photoRead(), say.photoUnclear(), say.reportCheck({ date: "2026-12-12", tests: [{ test: "hba1c", value: 7.2, unit: "%", range: "4.0-5.6", outside: true }] }, "12 Dec"), say.reportSaved(name), say.reportWrong(), say.remindHba1c(name, "x"), say.tamilSoon(name), say.welcome(), say.langAsk(), say.langSaved("ta"), say.langSaved("en"), say.reportUnclear(), say.kept(), say.hi(name), say.hi(name, true), say.askBp(), say.askSugar(), say.askReport(), say.retypeDropped(), say.oldButton()];
   const source = readFileSync(new URL(import.meta.url), "utf8"); for (const key of Object.keys(say)) assert.ok(source.includes(`say.${key}(`), `say.${key} is not checked here`);
   for (const m of all) { assert.ok(m.text.length <= 1024, m.text); assert.ok((m.buttons ?? []).length <= 3); for (const b of m.buttons ?? []) assert.ok(b.length <= 20, b); assert.doesNotMatch(m.text, /\b(danger|dangerous|crisis|healthy|normal|safe|amma)\b/i); }
   for (const f of Object.values(tell)) assert.doesNotMatch((f as any)("Mom", "x", 1, 2), /\b(danger|dangerous|crisis|healthy|normal|safe)\b/i);
@@ -146,7 +147,7 @@ test("without health answers the child's page shows no target or verdict", () =>
 test("what the child told us is checked with the parent once, and only saved after their yes", () => {
   const told = (t: object) => new Phone("Meena", "Arun", start, t).say("Hi", "I agree", "I agree");
   const p = told({ bp: "yes", diabetes: "no" });
-  assert.match(p.last, /Arun told us:\n\nHypertension \(BP\): Yes\nDiabetes \(sugar\): No\n\nIs that right\?/); assert.deepEqual(p.buttons, ["Yes, that's right", "Something is wrong"]);
+  assert.match(p.last, /Arun \(who added you to FamCare\) told us:\n\nHypertension \(BP\): Yes\nDiabetes \(sugar\): No\n\nIs that right\?/); assert.deepEqual(p.buttons, ["Yes, that's right", "Something is wrong"]);
   assert.equal(p.chat.profile.bp, undefined);
   p.say("Yes, that's right"); assert.equal(p.chat.profile.bp, "yes"); assert.equal(p.chat.profile.diabetes, "no");
   assert.match(p.last, /hypertension, or borderline/); // the details are still hers to give
@@ -164,7 +165,7 @@ test("what the child told us is checked with the parent once, and only saved aft
   assert.match(told({ bp: "yes" }).say("sugar 52").last, /\b52\b/);
   assert.equal(told({ bp: "yes" }).say("BP 128/78", "Yes").saved.length, 1);
   // Anything else asks again.
-  assert.match(told({ bp: "yes" }).say("hmm").last, /Arun told us/);
+  assert.match(told({ bp: "yes" }).say("hmm").last, /Arun \(who added you to FamCare\) told us/);
 });
 
 test("the language the child chose is saved, Mom is told Tamil is coming, and LANGUAGE changes it", () => {
@@ -195,4 +196,24 @@ test("asking to delete while FamCare is running, then No, keep: nothing stops", 
 test("a thank-you gets 'You are welcome'; a greeting or a stray yes keeps the usual reply", () => {
   assert.match(setUp().say("BP 128/78", "Yes", "Not booked yet", "Thank you").last, /^You are welcome\. Take care\.$/);
   assert.doesNotMatch(setUp().say("BP 128/78", "Yes", "Not booked yet", "Hi").last, /You are welcome/);
+});
+
+test("fixes 29 Dec: a low BP with a date is kept, New Year dates, one date for the whole message", () => {
+  const p = setUp(); p.say("BP 95/65 yesterday"); assert.match(p.last, /95\/65/); assert.match(p.last, /taken on/);
+  const q = setUp(); q.say("BP 86/54 on 12/12"); assert.match(q.last, /86\/54/); assert.doesNotMatch(q.last, /misread/);
+  const r = setUp(); r.say("BP 128/78 sugar 140 fasting on 25 Dec"); assert.match(r.last, /When was it taken/); r.say("18 Dec");
+  assert.match(r.all ?? r.last, /taken on 18 Dec/); r.say("Yes"); assert.doesNotMatch(r.last, /taken just now/);
+  const s = setUp(); s.say("BP 128/78 on 31 Feb"); assert.match(s.last, /When was it taken/);
+  const t = setUp(); t.say("BP 128/78 on 25 Dec", "BP 130/80 on 26 Dec", "18 Dec", "Yes"); assert.doesNotMatch(t.last, /128\/78/);
+});
+test("after STOP, keeping the readings, START and agreeing again, the parent is told they are all set", () => {
+  const p = setUp().say("STOP", "Keep my readings", "START", "I agree", "I agree"); assert.match(p.last, /You are all set/);
+});
+test("a high BP with a number date keeps the BP; a sugar sent next does not steal the BP's date question", () => {
+  const p = setUp(); p.say("BP 172/112 on 2/11"); assert.match(p.all ?? p.last, /172\/112/); assert.doesNotMatch(p.last, /misread/);
+  const q = setUp(); q.say("BP 142/100 on 2/1"); assert.doesNotMatch(q.last, /misread/);
+  const r = setUp(); r.say("BP 128/78 on 25 Dec", "sugar 110 fasting"); assert.match(r.last, /When was it taken/); r.say("Yesterday");
+  assert.match(r.last, /BP 128\/78, taken on/); r.say("Yes", "Yes"); assert.equal(r.saved.length, 2);
+  const bp = r.saved.find(x => x.reading.type === "bp"), sugar = r.saved.find(x => x.reading.type === "sugar");
+  assert.notEqual(bp?.takenOn, sugar?.takenOn); // the BP gets yesterday; the sugar, typed without a date, is today
 });
